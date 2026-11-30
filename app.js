@@ -9,6 +9,8 @@
     submit:$('submitBtn'), clear:$('clearBtn'), feedback:$('answerFeedback'), solution:$('solutionPanel'),
     solutionTitle:$('solutionTitle'), solutionBody:$('solutionBody'), solutionStatus:$('solutionStatus'),
     copyPrompt:$('copyPromptBtn'), bookmark:$('bookmarkBtn'), random:$('randomBtn'), prev:$('prevBtn'),
+    studyTrack:$('studyTrack'), sprintPanel:$('sprintPanel'), sprintSummary:$('sprintSummary'),
+    sprintSideNote:$('sprintSideNote'), sprintDayTabs:$('sprintDayTabs'),
     next:$('nextBtn'), prevBottom:$('prevBottomBtn'), nextBottom:$('nextBottomBtn'), filtered:$('filteredCount'),
     sideAttempted:$('sideAttempted'), sideProgress:$('sideProgress'), sideAccuracy:$('sideAccuracy'),
     sideBookmarked:$('sideBookmarked'), metricTotal:$('metricTotal'), metricAttempted:$('metricAttempted'),
@@ -16,7 +18,9 @@
     pdfDot:$('pdfStatusDot'), pdfTitle:$('pdfStatusTitle'), pdfText:$('pdfStatusText'), reset:$('resetProgress')
   };
 
-  let bank = [], guides = {}, pdfDoc = null, currentIndex = 0, selected = null, checked = false;
+  let bank = [], guides = {}, studyPlan = null, planById = new Map();
+  let selectedTrack = 'curated', selectedDay = 'all';
+  let pdfDoc = null, currentIndex = 0, selected = null, checked = false;
   let visible = [], renderToken = 0;
   let state = readState();
 
@@ -30,6 +34,7 @@
     state.selectedIndex = currentIndex;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     updateStats();
+    renderStudyPlan();
   }
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -48,12 +53,27 @@
 
   async function init() {
     try {
-      const pair = await Promise.all([fetch('data/questions.json'), fetch('data/desmos-solutions.json')]);
+      const pair = await Promise.all([
+        fetch('data/questions.json'),
+        fetch('data/desmos-solutions.json'),
+        fetch('data/study-plan.json')
+      ]);
       if (!pair[0].ok) throw new Error('data/questions.json tidak ditemukan. Jalankan scripts/build_bank.py.');
       const manifest = await pair[0].json();
       bank = manifest.questions || [];
       if (pair[1].ok) guides = await pair[1].json();
+      if (pair[2].ok) {
+        studyPlan = await pair[2].json();
+        studyPlan.days.forEach(day => day.ids.forEach((id,index) => {
+          planById.set(id,{day:day.day,order:index+1});
+        }));
+      } else {
+        selectedTrack = 'all';
+        E.sprintPanel.hidden = true;
+        E.studyTrack.disabled = true;
+      }
       E.metricTotal.textContent = bank.length;
+      renderStudyPlan();
       populateDomains(); buildVisible();
       currentIndex = Math.min(Number(state.selectedIndex || 0), Math.max(0, bank.length - 1));
       if (!bank.length) throw new Error('Bank soal kosong.');
@@ -72,7 +92,18 @@
   }
   function buildVisible() {
     const domain = E.domain.value, mode = E.mode.value, query = E.search.value.trim().toLowerCase();
-    visible = bank.map((q,i) => ({q:q,i:i})).filter(item => {
+    let items = bank.map((q,i) => ({q:q,i:i}));
+    if (selectedTrack === 'curated' && studyPlan) {
+      items = items.filter(item => planById.has(item.q.id));
+      if (selectedDay !== 'all') items = items.filter(item => planById.get(item.q.id).day === Number(selectedDay));
+      items.sort((a,b) => {
+        const pa = planById.get(a.q.id), pb = planById.get(b.q.id);
+        return pa.day - pb.day || pa.order - pb.order;
+      });
+    } else if (selectedTrack === 'reserve' && studyPlan) {
+      items = items.filter(item => !planById.has(item.q.id));
+    }
+    items = items.filter(item => {
       const q = item.q, attempt = state.attempts[q.id];
       if (domain !== 'all' && q.domain !== domain) return false;
       if (mode === 'unanswered' && attempt) return false;
@@ -80,10 +111,45 @@
       if (mode === 'bookmarked' && state.bookmarks.indexOf(q.id) < 0) return false;
       if (query && (q.id + ' ' + q.skill + ' ' + q.domain + ' ' + q.number).toLowerCase().indexOf(query) < 0) return false;
       return true;
-    }).map(item => item.i);
-    E.filtered.textContent = 'Showing ' + visible.length + ' question' + (visible.length === 1 ? '' : 's');
+    });
+    visible = items.map(item => item.i);
+    let label = 'Showing ' + visible.length + ' question' + (visible.length === 1 ? '' : 's');
+    if (selectedTrack === 'curated' && selectedDay !== 'all') label += ' · Day ' + selectedDay;
+    else if (selectedTrack === 'curated') label += ' · 5-day curated sprint';
+    else if (selectedTrack === 'reserve') label += ' · reserve set';
+    E.filtered.textContent = label;
     if (visible.length && visible.indexOf(currentIndex) < 0) currentIndex = visible[0];
   }
+  function renderStudyPlan() {
+    if (!studyPlan || !E.sprintDayTabs) return;
+    E.sprintPanel.hidden = false;
+    E.studyTrack.value = selectedTrack;
+    E.sprintSummary.textContent = studyPlan.selectedCount + ' representative questions across 19 skills · ' +
+      studyPlan.reserveCount + ' questions kept in reserve';
+    E.sprintSideNote.textContent = selectedTrack === 'curated'
+      ? '75 questions per day · November 30–December 4'
+      : (selectedTrack === 'reserve' ? 'Unselected questions for targeted repair and unfamiliar variants' : 'Browse the complete 610-question source bank');
+    E.sprintDayTabs.innerHTML = '';
+    E.sprintDayTabs.hidden = selectedTrack !== 'curated';
+    const addTab = (dayValue,title,sub,active) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'sprint-day-tab' + (active ? ' active' : '');
+      button.dataset.day = String(dayValue);
+      const strong = document.createElement('strong');
+      const span = document.createElement('span');
+      strong.textContent = title; span.textContent = sub;
+      button.appendChild(strong); button.appendChild(span);
+      E.sprintDayTabs.appendChild(button);
+    };
+    addTab('all','All 5 days',studyPlan.selectedCount + ' questions',selectedDay === 'all');
+    studyPlan.days.forEach(day => {
+      const attempted = day.ids.filter(id => !!state.attempts[id]).length;
+      const dateLabel = day.date.slice(8,10) + ' Dec';
+      addTab(day.day,'Day ' + day.day,dateLabel + ' · ' + attempted + '/75 attempted',String(selectedDay) === String(day.day));
+    });
+  }
+
   function updateStats() {
     const attempts = Object.values(state.attempts);
     const attempted = attempts.length, correct = attempts.filter(a => a.correct).length;
@@ -102,10 +168,22 @@
 
   function renderQuestion() {
     if (!bank.length) return;
+    if (!visible.length || !question()) {
+      E.number.textContent = 'No matching questions';
+      E.skill.textContent = 'Change the domain, practice mode, or search filter.';
+      E.id.textContent = '';
+      E.canvas.hidden = true; E.placeholder.hidden = false;
+      E.placeholder.innerHTML = '<div class="placeholder-icon">⌕</div><strong>No questions in this view</strong><p>Change a filter or switch to another study set.</p>';
+      E.solution.hidden = true;
+      return;
+    }
     const q = question(), pos = visiblePosition(), attempt = state.attempts[q.id];
-    E.number.textContent = 'Question ' + q.number + ' / ' + bank.length;
+    const planItem = planById.get(q.id);
+    E.number.textContent = selectedTrack === 'curated' && planItem
+      ? 'DAY ' + planItem.day + ' · ' + planItem.order + ' / 75'
+      : 'Question ' + q.number + ' / ' + bank.length;
     E.domainTag.textContent = q.domain; E.difficulty.textContent = q.difficulty;
-    E.skill.textContent = q.skill; E.id.textContent = 'ID: ' + q.id;
+    E.skill.textContent = q.skill; E.id.textContent = 'ID: ' + q.id + ' · Bank #' + q.number;
     E.page.textContent = 'PDF page ' + q.page;
     E.answerType.textContent = q.type === 'mcq' ? 'MULTIPLE CHOICE' : 'GRID-IN';
     E.mcq.hidden = q.type !== 'mcq'; E.spr.hidden = q.type === 'mcq';
@@ -282,6 +360,17 @@
   }
 
   E.pdfFile.addEventListener('change',e => loadPdf(e.target.files && e.target.files[0]));
+  E.studyTrack.addEventListener('change',() => {
+    selectedTrack = E.studyTrack.value;
+    selectedDay = 'all';
+    buildVisible(); renderStudyPlan(); renderQuestion();
+  });
+  E.sprintDayTabs.addEventListener('click',e => {
+    const button = e.target.closest('[data-day]');
+    if (!button) return;
+    selectedDay = button.dataset.day;
+    buildVisible(); renderStudyPlan(); renderQuestion();
+  });
   E.domain.addEventListener('change',() => {buildVisible();renderQuestion();});
   E.mode.addEventListener('change',() => {buildVisible();renderQuestion();});
   E.search.addEventListener('input',() => {buildVisible();renderQuestion();});
@@ -303,7 +392,7 @@
   E.reset.addEventListener('click',() => {
     if (!confirm('Reset all saved answers and bookmarks in this browser?')) return;
     state = {attempts:{},bookmarks:[],selectedIndex:0}; currentIndex = visible[0] || 0;
-    saveState(); buildVisible(); renderQuestion(); toast('Progress reset.');
+    saveState(); buildVisible(); renderStudyPlan(); renderQuestion(); toast('Progress reset.');
   });
   init();
 })();
