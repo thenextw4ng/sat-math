@@ -35,6 +35,8 @@ The supplied export contains 642 pages and 610 unique Question IDs: 387 multiple
 - Interactive A–D selection and numeric grid-in answer entry.
 - Automatic checking, fraction/decimal equivalence, browser-local progress, accuracy, bookmarks, domain/skill filters, random questions and navigation.
 - Question rendering clipped before the source answer/rationale section.
+- A 5-day representative sprint: 375 selected questions (75/day), with the remaining 235 available as a reserve set.
+- Day tabs, full-bank/reserve switching, and progress tracking across the curated set.
 - Curated Indonesian explanations and Desmos-only guides for the first six Question IDs.
 - For other IDs, the app copies a source-specific prompt containing the exact Question ID and PDF page to prepare the Indonesian rationale paraphrase and Desmos walkthrough.
 
@@ -43,6 +45,13 @@ The supplied export contains 642 pages and 610 unique Question IDs: 387 multiple
 - `index.html`, `app.js`, `styles.css` — web app
 - `scripts/build_bank.py` — creates a metadata-only manifest from the local PDF
 - `data/questions.json` — generated locally and ignored by Git
+- `data/study-plan.json` — committed metadata-only five-day selection (Question IDs, days, and coverage summaries)
 - `data/desmos-solutions.json` — curated guides keyed by Question ID
 
-The manifest contains IDs, page numbers, domain/skill metadata, crop boundaries and answer keys. It does not contain the wording of questions or page images. Do not commit the source PDF or page-image copies to this repository.
+The manifest contains IDs, page numbers, domain/skill metadata, crop boundaries and answer keys. The study plan stores Question IDs and selection metadata only; it does not contain question wording or page images. The source PDF is selected in the browser and remains local. Do not commit the source PDF or page-image copies to this repository.
+
+## Five-day sprint
+
+The curated set contains 375 of the 610 source questions, scheduled as 75 per day from November 30 through December 4, 2026. It covers all 19 source skills and uses the SAT's approximate 35% / 35% / 15% / 15% domain balance. The selection also targets a roughly 75% multiple-choice / 25% student-produced-response mix. Use the **Study set** selector to switch between the curated sprint, the full bank, and the 235-question reserve. Select a day from the sprint tabs to focus the daily set.
+
+The question-bank export marks all 610 questions as Hard. The app does not infer easier or harder levels beyond that source tag. Text-similarity analysis flags repeated stem templates, but formula and diagram content may be visual-only; similar wording is therefore treated as a candidate redundancy signal, not proof that two questions test identical mathematics.
