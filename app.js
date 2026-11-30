@@ -145,7 +145,7 @@
     addTab('all','All 5 days',studyPlan.selectedCount + ' questions',selectedDay === 'all');
     studyPlan.days.forEach(day => {
       const attempted = day.ids.filter(id => !!state.attempts[id]).length;
-      const dateLabel = day.date.slice(8,10) + ' Dec';
+      const dateLabel = day.date.slice(8,10) + (day.date.slice(5,7) === '11' ? ' Nov' : ' Dec');
       addTab(day.day,'Day ' + day.day,dateLabel + ' · ' + attempted + '/75 attempted',String(selectedDay) === String(day.day));
     });
   }
