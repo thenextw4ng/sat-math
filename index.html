@@ -18,6 +18,13 @@
       <div class="sidebar-label">QUESTION BANK</div>
       <label class="field-label" for="domainFilter">Domain</label>
       <select id="domainFilter" class="select-field"><option value="all">All domains</option></select>
+      <label class="field-label" for="studyTrack">Study set</label>
+      <select id="studyTrack" class="select-field">
+        <option value="curated">5-day sprint · 375 questions</option>
+        <option value="all">Full bank · 610 questions</option>
+        <option value="reserve">Reserve · 235 questions</option>
+      </select>
+      <div class="sprint-side-note" id="sprintSideNote">75 selected questions per day · Nov 30–Dec 4</div>
       <label class="field-label" for="modeFilter">Practice mode</label>
       <select id="modeFilter" class="select-field">
         <option value="all">All questions</option><option value="unanswered">Unanswered</option><option value="incorrect">Incorrect only</option><option value="bookmarked">Bookmarked</option>
@@ -47,6 +54,17 @@
         <article class="metric-card"><span class="metric-label">ATTEMPTED</span><strong id="metricAttempted">0</strong><small id="metricRemaining">610 remaining</small></article>
         <article class="metric-card"><span class="metric-label">CORRECT</span><strong id="metricCorrect">0</strong><small>Across submitted answers</small></article>
         <article class="metric-card"><span class="metric-label">ACCURACY</span><strong id="metricAccuracy">—</strong><small>Correct / attempted</small></article>
+      </section>
+      <section class="sprint-panel" id="sprintPanel" aria-label="Five-day curated study plan">
+        <div class="sprint-panel-head">
+          <div>
+            <span class="section-kicker">5-DAY REPRESENTATIVE SPRINT</span>
+            <h2>75 questions per day</h2>
+            <p id="sprintSummary">375 selected questions · 235 reserve questions</p>
+          </div>
+          <div class="sprint-plan-legend"><span>56 multiple choice</span><span>19 grid-in</span></div>
+        </div>
+        <div class="sprint-day-tabs" id="sprintDayTabs"></div>
       </section>
       <section class="workspace">
         <div class="question-toolbar">
