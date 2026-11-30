@@ -10,7 +10,7 @@
     solutionTitle:$('solutionTitle'), solutionBody:$('solutionBody'), solutionStatus:$('solutionStatus'),
     copyPrompt:$('copyPromptBtn'), bookmark:$('bookmarkBtn'), random:$('randomBtn'), prev:$('prevBtn'),
     studyTrack:$('studyTrack'), sprintPanel:$('sprintPanel'), sprintSummary:$('sprintSummary'),
-    sprintSideNote:$('sprintSideNote'), sprintDayTabs:$('sprintDayTabs'),
+    sprintSideNote:$('sprintSideNote'), sprintDayTabs:$('sprintDayTabs'), sprintAudit:$('sprintAudit'),
     next:$('nextBtn'), prevBottom:$('prevBottomBtn'), nextBottom:$('nextBottomBtn'), filtered:$('filteredCount'),
     sideAttempted:$('sideAttempted'), sideProgress:$('sideProgress'), sideAccuracy:$('sideAccuracy'),
     sideBookmarked:$('sideBookmarked'), metricTotal:$('metricTotal'), metricAttempted:$('metricAttempted'),
@@ -131,6 +131,20 @@
       : (selectedTrack === 'reserve' ? 'Unselected questions for targeted repair and unfamiliar variants' : 'Browse the complete 610-question source bank');
     E.sprintDayTabs.innerHTML = '';
     E.sprintDayTabs.hidden = selectedTrack !== 'curated';
+    E.sprintAudit.innerHTML = '';
+    const audit = studyPlan.patternAudit || {};
+    const auditItems = [
+      [studyPlan.selectedCount + '/610','selected for broad coverage'],
+      [(studyPlan.skillSummary || []).length + '/19','source skills represented'],
+      [audit.candidateFamilyCount || '—', 'candidate repeated-stem families'],
+      [audit.questionCountInCandidateFamilies || '—', 'questions inside those families']
+    ];
+    auditItems.forEach(([value,label]) => {
+      const card = document.createElement('div'); card.className = 'sprint-audit-item';
+      const strong = document.createElement('strong'); strong.textContent = value;
+      const span = document.createElement('span'); span.textContent = label;
+      card.appendChild(strong); card.appendChild(span); E.sprintAudit.appendChild(card);
+    });
     const addTab = (dayValue,title,sub,active) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -146,7 +160,10 @@
     studyPlan.days.forEach(day => {
       const attempted = day.ids.filter(id => !!state.attempts[id]).length;
       const dateLabel = day.date.slice(8,10) + (day.date.slice(5,7) === '11' ? ' Nov' : ' Dec');
-      addTab(day.day,'Day ' + day.day,dateLabel + ' · ' + attempted + '/75 attempted',String(selectedDay) === String(day.day));
+      const mix = day.domains || {};
+      const mixLabel = 'A' + mix['Algebra'] + ' · AM' + mix['Advanced Math'] +
+        ' · PSDA' + mix['Problem-Solving and Data Analysis'] + ' · G' + mix['Geometry and Trigonometry'];
+      addTab(day.day,'Day ' + day.day,dateLabel + ' · ' + mixLabel + ' · ' + attempted + '/75 done',String(selectedDay) === String(day.day));
     });
   }
 
