@@ -10,7 +10,7 @@
     solutionTitle:$('solutionTitle'), solutionBody:$('solutionBody'), solutionStatus:$('solutionStatus'),
     copyPrompt:$('copyPromptBtn'), bookmark:$('bookmarkBtn'), random:$('randomBtn'), prev:$('prevBtn'),
     studyTrack:$('studyTrack'), sprintPanel:$('sprintPanel'), sprintSummary:$('sprintSummary'),
-    sprintSideNote:$('sprintSideNote'), sprintDayTabs:$('sprintDayTabs'), sprintAudit:$('sprintAudit'),
+    sprintSideNote:$('sprintSideNote'), sprintDayTabs:$('sprintDayTabs'), sprintAudit:$('sprintAudit'), sprintTraps:$('sprintTraps'),
     next:$('nextBtn'), prevBottom:$('prevBottomBtn'), nextBottom:$('nextBottomBtn'), filtered:$('filteredCount'),
     sideAttempted:$('sideAttempted'), sideProgress:$('sideProgress'), sideAccuracy:$('sideAccuracy'),
     sideBookmarked:$('sideBookmarked'), metricTotal:$('metricTotal'), metricAttempted:$('metricAttempted'),
@@ -144,6 +144,15 @@
       const strong = document.createElement('strong'); strong.textContent = value;
       const span = document.createElement('span'); span.textContent = label;
       card.appendChild(strong); card.appendChild(span); E.sprintAudit.appendChild(card);
+    });
+    E.sprintTraps.innerHTML = '';
+    (studyPlan.commonErrorChecks || []).forEach(item => {
+      const card = document.createElement('article'); card.className = 'sprint-trap-card';
+      const heading = document.createElement('strong'); heading.textContent = item.domain;
+      const body = document.createElement('p'); body.textContent = item.watch;
+      const source = document.createElement('small'); source.textContent = 'Source PDF pages ' + item.sourcePages;
+      card.appendChild(heading); card.appendChild(body); card.appendChild(source);
+      E.sprintTraps.appendChild(card);
     });
     const addTab = (dayValue,title,sub,active) => {
       const button = document.createElement('button');
