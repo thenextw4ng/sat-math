@@ -62,18 +62,23 @@
             <h2>40 questions per day</h2>
             <p id="sprintSummary">120 selected questions · 490 reserve questions</p>
           </div>
-          <div class="sprint-plan-legend" id="sprintLegend"><span>90 multiple choice</span><span>30 grid-in</span></div>
+          <div class="sprint-plan-legend" id="sprintLegend"><span>76 multiple choice</span><span>44 grid-in</span></div>
         </div>
         <div class="sprint-day-tabs" id="sprintDayTabs"></div>
         <div class="sprint-day-guide" id="sprintDayGuide"></div>
         <div class="sprint-audit-strip" id="sprintAudit" aria-label="Selection and coverage audit"></div>
         <div class="sprint-representation-note" id="sprintRepresentationNote"></div>
         <div class="sprint-patterns-block">
-          <span class="section-kicker">PATTERN MAP · 19 SOURCE SKILLS</span>
+          <span class="section-kicker">SKILL MAP · 19 SOURCE SKILLS</span>
           <p class="sprint-pattern-intro">Setiap kartu merangkum pola soal, fondasi materi, prinsip matematis yang tidak berubah, dan tes transfer. Tandai mastered hanya setelah lolos tes variasi dari reserve.</p>
           <div class="sprint-patterns" id="sprintPatterns"></div>
         </div>
-        <p class="sprint-footnote">Proporsi domain mengikuti SAT: sekitar 35% Algebra, 35% Advanced Math, 15% PSDA, dan 15% Geometry & Trigonometry. Rasio 90 MCQ / 30 SPR juga mengikuti komposisi resmi sekitar 75% / 25%. Ini tetap paket latihan terpilih, bukan adaptive test form resmi. Kemiripan teks membantu mendeteksi pengulangan, tetapi bukan bukti kesetaraan matematika; periksa grafik, tabel, persamaan, dan diagram langsung di PDF.</p>
+        <div class="sprint-coverage-block">
+          <span class="section-kicker">89 SOURCE PATTERN FAMILIES · 610-QUESTION MAP</span>
+          <p class="sprint-pattern-intro">Tabel ini menunjukkan ukuran setiap keluarga di bank sumber, jumlah contoh yang dipilih ke sprint, dan berapa soal yang tersisa untuk transfer. Label keluarga adalah pengelompokan berbantuan aturan dari prompt/rationale, bukan kategori resmi College Board.</p>
+          <div id="sprintCoverage"></div>
+        </div>
+        <p class="sprint-footnote">Distribusi 120 soal mengikuti bank PDF-mu, bukan bobot domain SAT: Algebra 28, Advanced Math 36, PSDA 28, Geometry 28; formatnya 76 MCQ dan 44 SPR. Semua 610 soal di bank diberi label Hard, sehingga set ini tidak mewakili sebaran kesulitan SAT resmi. Dari 89 keluarga pola khusus yang dikelompokkan, semuanya mendapat setidaknya satu contoh; 60 keluarga hanya punya satu contoh terpilih dan wajib diuji lagi dengan soal reserve. Selesaikan soal terpilih, jelaskan struktur/invariannya, lalu kerjakan soal baru dari keluarga sama sebelum menyebut pola itu dikuasai.</p>
       </section>
       <section class="workspace">
         <div class="question-toolbar">
@@ -86,6 +91,7 @@
           </div>
         </div>
         <div class="skill-row"><span class="skill-label">SKILL</span><span id="skillText">Linear equations in one variable</span><span class="question-id" id="questionId">ID: —</span></div>
+        <div class="micro-pattern-row"><span class="skill-label">MICRO-PATTERN</span><span id="microPatternText">—</span></div>
         <div class="question-card">
           <div class="question-card-head"><div><span class="section-kicker">QUESTION</span><h2>Read the problem carefully</h2></div><span class="source-page" id="sourcePage">PDF page —</span></div>
           <div class="pdf-preview" id="pdfPreview">

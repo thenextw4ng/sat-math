@@ -12,6 +12,7 @@
     studyTrack:$('studyTrack'), sprintPanel:$('sprintPanel'), sprintSummary:$('sprintSummary'),
     sprintSideNote:$('sprintSideNote'), sprintDayTabs:$('sprintDayTabs'), sprintAudit:$('sprintAudit'), sprintTraps:$('sprintTraps'),
     sprintPatterns:$('sprintPatterns'), sprintLegend:$('sprintLegend'), sprintRepresentationNote:$('sprintRepresentationNote'),
+    sprintCoverage:$('sprintCoverage'), microPattern:$('microPatternText'),
     sprintDayGuide:$('sprintDayGuide'),
     next:$('nextBtn'), prevBottom:$('prevBottomBtn'), nextBottom:$('nextBottomBtn'), filtered:$('filteredCount'),
     sideAttempted:$('sideAttempted'), sideProgress:$('sideProgress'), sideAccuracy:$('sideAccuracy'),
@@ -20,7 +21,7 @@
     pdfDot:$('pdfStatusDot'), pdfTitle:$('pdfStatusTitle'), pdfText:$('pdfStatusText'), reset:$('resetProgress')
   };
 
-  let bank = [], guides = {}, studyPlan = null, planById = new Map();
+  let bank = [], guides = {}, studyPlan = null, planById = new Map(), questionAuditById = new Map(), coverageByKey = new Map();
   let selectedTrack = 'curated', selectedDay = 'all';
   let pdfDoc = null, currentIndex = 0, selected = null, checked = false;
   let visible = [], renderToken = 0;
@@ -53,22 +54,35 @@
     }
   }
 
+  async function parseGzipJson(response) {
+    if (!response.ok) throw new Error('Unable to load compressed study plan.');
+    if (typeof DecompressionStream === 'undefined') throw new Error('This browser does not support gzip decompression.');
+    const compressed = await response.arrayBuffer();
+    const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return await new Response(stream).json();
+  }
+
   async function init() {
     try {
       const pair = await Promise.all([
         fetch('data/questions.json'),
         fetch('data/desmos-solutions.json'),
-        fetch('data/study-plan.json')
+        fetch('data/sprint-core.json.gz'),
+        fetch('data/sprint-patterns.json.gz'),
+        fetch('data/sprint-audit.json.gz')
       ]);
       if (!pair[0].ok) throw new Error('data/questions.json tidak ditemukan. Jalankan scripts/build_bank.py.');
       const manifest = await pair[0].json();
       bank = manifest.questions || [];
       if (pair[1].ok) guides = await pair[1].json();
-      if (pair[2].ok) {
-        studyPlan = await pair[2].json();
+      if (pair[2].ok && pair[3].ok && pair[4].ok) {
+        const parts = await Promise.all([parseGzipJson(pair[2]),parseGzipJson(pair[3]),parseGzipJson(pair[4])]);
+        studyPlan = Object.assign({},parts[0],parts[1],parts[2]);
         studyPlan.days.forEach(day => day.ids.forEach((id,index) => {
           planById.set(id,{day:day.day,order:index+1,total:day.total});
         }));
+        questionAuditById = new Map((studyPlan.questionAudit || []).map(item => [item.id,item]));
+        coverageByKey = new Map((studyPlan.patternCoverage || []).map(item => [item.patternKey,item]));
       } else {
         selectedTrack = 'all';
         E.sprintPanel.hidden = true;
@@ -132,12 +146,12 @@
     E.studyTrack.value = selectedTrack;
     const groups = studyPlan.patternGroups || [];
     const mastered = new Set(state.masteredPatterns || []);
-    E.sprintSummary.textContent = studyPlan.selectedCount + ' selected questions across ' +
-      (studyPlan.skillSummary || []).length + ' source skills · ' + studyPlan.reserveCount + ' questions in reserve';
+    E.sprintSummary.textContent = studyPlan.selectedCount + ' selected questions · ' +
+      studyPlan.coveredPatternFamilyCount + '/' + studyPlan.sourcePatternFamilyCount + ' source pattern families represented · ' + studyPlan.reserveCount + ' reserve';
     E.sprintSideNote.textContent = selectedTrack === 'curated'
-      ? '40 questions per day · December 2–4 · all four SAT domains'
-      : (selectedTrack === 'reserve' ? '490 unselected questions for targeted transfer practice' : 'Browse the complete 610-question source bank');
-    if (E.sprintLegend) E.sprintLegend.innerHTML = '<span>90 multiple choice</span><span>30 grid-in</span>';
+      ? '40 questions/day · selection follows the source PDF distribution, not official SAT domain weights'
+      : (selectedTrack === 'reserve' ? '490 unselected questions for unseen transfer checks' : 'Browse all 610 questions from the source PDF');
+    if (E.sprintLegend) E.sprintLegend.innerHTML = '<span>' + studyPlan.typeSummary.MCQ.selected + ' multiple choice</span><span>' + studyPlan.typeSummary.SPR.selected + ' grid-in</span>';
     E.sprintDayTabs.innerHTML = '';
     E.sprintDayTabs.hidden = selectedTrack !== 'curated';
     E.sprintAudit.innerHTML = '';
@@ -147,10 +161,12 @@
     const primaryAudit = repAudit.primaryRepresentationDistribution || {};
     const visualCount = repAudit.visualRepresentationCount || 0;
     const auditItems = [
-      [studyPlan.selectedCount + '/610','selected questions · 120 unique source IDs'],
+      [studyPlan.selectedCount + '/' + studyPlan.sourceQuestions,'selected questions'],
+      [(audit.coveredPatternFamilies || studyPlan.coveredPatternFamilyCount) + '/' + studyPlan.sourcePatternFamilyCount,'source pattern families covered'],
       [(studyPlan.skillSummary || []).length + '/19','source skills represented'],
-      [(contextAudit.contextual || 0) + ' / ' + (contextAudit.abstract || 0),'contextual / abstract questions'],
-      [visualCount + '/120','visual prompts: ' + (primaryAudit.graph || 0) + ' graphs · ' + (primaryAudit.table || 0) + ' tables · ' + (primaryAudit.geometry_diagram || 0) + ' geometry figures']
+      [studyPlan.typeSummary.MCQ.selected + ' / ' + studyPlan.typeSummary.SPR.selected,'MCQ / SPR · source format mix'],
+      [visualCount + '/120','visual prompts · graphs, tables, diagrams'],
+      [(contextAudit.contextual || 0) + ' / ' + (contextAudit.abstract || 0),'contextual / abstract · selected 120 only']
     ];
     if (E.sprintRepresentationNote) {
       E.sprintRepresentationNote.textContent =
@@ -160,7 +176,7 @@
         (primaryAudit.graph || 0) + ' graphs · ' +
         (primaryAudit.table || 0) + ' tables · ' +
         (primaryAudit.geometry_diagram || 0) + ' geometry diagrams. ' +
-        'Context is a separate label: scientific, economic, social, and everyday applications count as contextual. These figures describe the 120 selected questions only, not the full 610-question bank.';
+        'Context is a separate rule-assisted label and describes only the 120 selected questions. The 89 family labels are custom groupings derived from prompts/rationales, not official College Board taxonomy. Every source question in this bank is marked Hard, so the bank does not represent the official SAT difficulty mix. Domain selection follows the PDF: Algebra 147/610, Advanced Math 198/610, PSDA 113/610, Geometry 152/610.';
     }
     auditItems.forEach(([value,label]) => {
       const card = document.createElement('div'); card.className = 'sprint-audit-item';
@@ -168,6 +184,28 @@
       const span = document.createElement('span'); span.textContent = label;
       card.appendChild(strong); card.appendChild(span); E.sprintAudit.appendChild(card);
     });
+
+    if (E.sprintCoverage) {
+      const rows = (studyPlan.patternCoverage || []).map(item => {
+        const parts = String(item.patternKey || '').split('::');
+        const familyName = (parts[1] || parts[0] || '').replace(/_/g,' ');
+        const skillName = parts[0] || '';
+        const firstId = (item.selectedIds || [])[0];
+        return '<tr><td><strong>' + esc(familyName) + '</strong><small>' + esc(skillName) + '</small></td>' +
+          '<td>' + item.sourceCount + '</td><td>' + item.selectedCount + '</td><td>' + item.reserveCount + '</td>' +
+          '<td>' + esc((item.selectedIds || []).join(', ')) + '</td>' +
+          '<td>' + (firstId ? '<button type="button" class="coverage-open-btn" data-open-id="' + esc(firstId) + '">Open</button>' : '—') + '</td></tr>';
+      }).join('');
+      E.sprintCoverage.innerHTML = '<div class="sprint-coverage-scroll"><table class="sprint-coverage-table"><thead><tr><th>Pattern family</th><th>Source</th><th>Picked</th><th>Reserve</th><th>Selected IDs</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      E.sprintCoverage.querySelectorAll('[data-open-id]').forEach(button => button.addEventListener('click', () => {
+        const id = button.dataset.openId;
+        const index = bank.findIndex(item => item.id === id);
+        if (index < 0) { toast('Question is not loaded in the local bank.'); return; }
+        selectedTrack = 'curated'; selectedDay = 'all';
+        E.studyTrack.value = 'curated'; E.domain.value = 'all'; E.mode.value = 'all'; E.search.value = '';
+        buildVisible(); currentIndex = index; renderQuestion(); updateStats();
+      }));
+    }
 
     if (E.sprintPatterns) {
       E.sprintPatterns.innerHTML = '';
@@ -239,7 +277,7 @@
         button.className = 'pattern-master-btn';
         button.dataset.patternId = group.id;
         button.textContent = mastered.has(group.id) ? 'Mastered ✓' : 'Mark mastered after a fresh transfer check';
-        card.append(domain,heading,tags,materialsTitle,materials,principleTitle,principle,transferTitle,transfer,representationTitle,representation,contextLine,auditNote,qids,button);
+        card.append(domain,heading,tags,representationTitle,representation,contextLine,auditNote,qids,button);
         E.sprintPatterns.appendChild(card);
       });
     }
@@ -340,6 +378,12 @@
       : 'Question ' + q.number + ' / ' + bank.length;
     E.domainTag.textContent = q.domain; E.difficulty.textContent = q.difficulty;
     E.skill.textContent = q.skill; E.id.textContent = 'ID: ' + q.id + ' · Bank #' + q.number;
+    const qAudit = questionAuditById.get(q.id);
+    const family = qAudit ? coverageByKey.get(qAudit.skill + '::' + qAudit.microPattern) : null;
+    if (E.microPattern) E.microPattern.textContent = qAudit
+      ? qAudit.microPattern.replace(/_/g,' ') + ' · source ' + (family ? family.sourceCount : '—') +
+        ' · selected ' + (family ? family.selectedCount : '—') + ' · reserve ' + (family ? family.reserveCount : '—')
+      : 'Not included in the 120-question representative set';
     E.page.textContent = 'PDF page ' + q.page;
     E.answerType.textContent = q.type === 'mcq' ? 'MULTIPLE CHOICE' : 'GRID-IN';
     E.mcq.hidden = q.type !== 'mcq'; E.spr.hidden = q.type === 'mcq';
