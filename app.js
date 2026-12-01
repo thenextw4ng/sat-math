@@ -78,6 +78,7 @@
       if (pair[2].ok && pair[3].ok && pair[4].ok) {
         const parts = await Promise.all([parseGzipJson(pair[2]),parseGzipJson(pair[3]),parseGzipJson(pair[4])]);
         studyPlan = Object.assign({},parts[0],parts[1],parts[2]);
+        expandPlanFromBank();
         studyPlan.days.forEach(day => day.ids.forEach((id,index) => {
           planById.set(id,{day:day.day,order:index+1,total:day.total});
         }));
@@ -140,6 +141,252 @@
     return String(value || '').replace('propor tional','proportional').split(' ').filter(Boolean).join(' ').toLowerCase();
   }
 
+
+  function evenlySample(items, count) {
+    const ordered = items.slice().sort((a,b) => (a.page || 0) - (b.page || 0) || String(a.id).localeCompare(String(b.id)));
+    if (count >= ordered.length) return ordered;
+    const picked = [], used = new Set();
+    for (let i = 0; i < count; i++) {
+      let index = Math.min(ordered.length - 1, Math.floor((i + 0.5) * ordered.length / count));
+      while (used.has(index)) index = (index + 1) % ordered.length;
+      used.add(index); picked.push(ordered[index]);
+    }
+    return picked.sort((a,b) => (a.page || 0) - (b.page || 0));
+  }
+
+  function allocateIntegerCounts(total, specs) {
+    const allocation = new Map(specs.map(item => [item.key, 0]));
+    let remaining = total;
+    while (remaining > 0) {
+      const active = specs.filter(item => item.capacity > allocation.get(item.key));
+      if (!active.length) break;
+      let weightSum = active.reduce((sum,item) => sum + Math.max(0,item.weight), 0);
+      const weights = active.map(item => weightSum > 0 ? Math.max(0,item.weight) : item.capacity - allocation.get(item.key));
+      if (weightSum === 0) weightSum = weights.reduce((sum,value) => sum + value, 0);
+      const round = active.map((item,index) => {
+        const share = remaining * weights[index] / weightSum;
+        const floor = Math.min(item.capacity - allocation.get(item.key), Math.floor(share));
+        return {item, share, fraction:share - Math.floor(share), floor};
+      });
+      let assigned = 0;
+      round.forEach(entry => {
+        if (entry.floor > 0) {
+          allocation.set(entry.item.key, allocation.get(entry.item.key) + entry.floor);
+          assigned += entry.floor;
+        }
+      });
+      remaining -= assigned;
+      if (remaining > 0) {
+        round.sort((a,b) => b.fraction - a.fraction || b.item.weight - a.item.weight || a.item.key.localeCompare(b.item.key));
+        for (const entry of round) {
+          if (remaining <= 0) break;
+          if (entry.item.capacity > allocation.get(entry.item.key)) {
+            allocation.set(entry.item.key, allocation.get(entry.item.key) + 1);
+            remaining--;
+          }
+        }
+      }
+      if (assigned === 0 && round.every(entry => entry.item.capacity <= allocation.get(entry.item.key))) break;
+    }
+    return allocation;
+  }
+
+  function expandPlanFromBank() {
+    if (!studyPlan || bank.length !== studyPlan.sourceQuestions || !studyPlan.patternCoverage || !studyPlan.patternCoverage.length) return false;
+    const questionById = new Map(bank.map(question => [question.id,question]));
+    const previousIds = Array.from(new Set(studyPlan.days.flatMap(day => day.ids || [])));
+    const baselineIds = Array.from(new Set(studyPlan.patternCoverage.map(item => (item.selectedIds || [])[0]).filter(Boolean)));
+    if (previousIds.length !== 120 || baselineIds.length !== 89 || baselineIds.some(id => !questionById.has(id) || !previousIds.includes(id))) {
+      console.warn('298-question expansion skipped: the original 120-question / 89-family mapping did not validate.');
+      return false;
+    }
+
+    const skillRows = studyPlan.skillSummary || [];
+    const groups = new Map();
+    studyPlan.patternCoverage.forEach(item => {
+      const skill = String(item.patternKey || '').split('::')[0];
+      const skillRow = skillRows.find(row => normalizeSkill(row.skill) === normalizeSkill(skill));
+      const domain = skillRow ? skillRow.domain : ((bank.find(q => normalizeSkill(q.skill) === normalizeSkill(skill)) || {}).domain || '');
+      const key = domain + '::' + normalizeSkill(skill);
+      if (!groups.has(key)) groups.set(key, {key,skill,domain,familyQuota:0,baseCount:0,oldExtraCount:0,oldExtraIds:[],questions:[]});
+      groups.get(key).familyQuota += Math.min(4, Number(item.sourceCount) || 0);
+    });
+
+    const groupForQuestion = question => {
+      const key = question.domain + '::' + normalizeSkill(question.skill);
+      return groups.get(key);
+    };
+    const baselineSet = new Set(baselineIds);
+    const oldExtraIds = previousIds.filter(id => !baselineSet.has(id));
+    baselineIds.forEach(id => {
+      const group = groupForQuestion(questionById.get(id));
+      if (group) group.baseCount++;
+    });
+    oldExtraIds.forEach(id => {
+      const group = groupForQuestion(questionById.get(id));
+      if (group) { group.oldExtraCount++; group.oldExtraIds.push(id); }
+    });
+    bank.forEach(question => {
+      const group = groupForQuestion(question);
+      if (group) group.questions.push(question);
+    });
+
+    const targetCount = Array.from(groups.values()).reduce((sum,group) => sum + group.familyQuota, 0);
+    const newCount = targetCount - previousIds.length;
+    if (targetCount !== 298 || newCount !== 178) {
+      console.warn('298-question expansion skipped: family-cap calculation returned ' + targetCount + ' total / ' + newCount + ' additions.');
+      return false;
+    }
+
+    const specs = Array.from(groups.values()).map(group => {
+      const priorSet = new Set(previousIds);
+      group.candidates = group.questions.filter(q => !priorSet.has(q.id));
+      return {
+        key:group.key,
+        capacity:group.candidates.length,
+        weight:Math.max(0,group.familyQuota - group.baseCount - group.oldExtraCount)
+      };
+    });
+    const allocations = allocateIntegerCounts(newCount,specs);
+    const queues = [];
+    for (const group of groups.values()) {
+      const count = allocations.get(group.key) || 0;
+      const mcq = group.candidates.filter(q => q.type === 'mcq');
+      const spr = group.candidates.filter(q => q.type !== 'mcq');
+      let mcqCount = Math.min(mcq.length,Math.round(count * mcq.length / Math.max(1,group.candidates.length)));
+      let sprCount = Math.min(spr.length,count - mcqCount);
+      if (mcqCount + sprCount < count) mcqCount = Math.min(mcq.length,count - sprCount);
+      const picked = evenlySample(mcq,mcqCount).concat(evenlySample(spr,sprCount))
+        .sort((a,b) => (a.page || 0) - (b.page || 0));
+      if (picked.length !== count) {
+        console.warn('298-question expansion skipped: insufficient source questions for ' + group.skill + '.');
+        return false;
+      }
+      queues.push({key:group.key,items:picked,index:0,domain:group.domain,skill:group.skill});
+    }
+
+    const newExtras = [];
+    queues.sort((a,b) => a.domain.localeCompare(b.domain) || a.skill.localeCompare(b.skill));
+    while (newExtras.length < newCount) {
+      let moved = false;
+      queues.forEach(queue => {
+        if (queue.index < queue.items.length) {
+          newExtras.push(queue.items[queue.index++]);
+          moved = true;
+        }
+      });
+      if (!moved) break;
+    }
+    if (newExtras.length !== newCount) {
+      console.warn('298-question expansion skipped: selected additions did not reach 178.');
+      return false;
+    }
+
+    const baselineExtraDay1 = oldExtraIds.slice(0,11);
+    const newExtraDay1 = 11 - baselineExtraDay1.length;
+    const day1Ids = baselineIds.concat(baselineExtraDay1,newExtras.slice(0,newExtraDay1).map(q => q.id));
+    const remainingOld = oldExtraIds.slice(baselineExtraDay1.length);
+    const day2NewCount = 100 - remainingOld.length;
+    const day2Ids = remainingOld.concat(newExtras.slice(newExtraDay1,newExtraDay1 + day2NewCount).map(q => q.id));
+    const day3Ids = newExtras.slice(newExtraDay1 + day2NewCount).map(q => q.id);
+    if (day1Ids.length !== 100 || day2Ids.length !== 100 || day3Ids.length !== 98) {
+      console.warn('298-question expansion skipped: daily allocation did not equal 100 / 100 / 98.');
+      return false;
+    }
+
+    const domains = ['Algebra','Advanced Math','Problem-Solving and Data Analysis','Geometry and Trigonometry'];
+    const makeDay = (day,date,title,focus,ids,tasks,review,timing) => {
+      const questions = ids.map(id => questionById.get(id)).filter(Boolean);
+      const domainCounts = Object.fromEntries(domains.map(domain => [domain,questions.filter(q => q.domain === domain).length]));
+      const format = {MCQ:questions.filter(q => q.type === 'mcq').length,SPR:questions.filter(q => q.type !== 'mcq').length};
+      return {
+        day,date,title,focus,total:ids.length,target:ids.length + ' soal',ids,
+        mcq:format.MCQ,spr:format.SPR,domains:domainCounts,
+        tasks,review,timing,
+        metrics:{total:ids.length,format,domain:domainCounts}
+      };
+    };
+
+    studyPlan.days = [
+      makeDay(1,'2026-12-02','Core coverage — satu wakil dari setiap keluarga pola',
+        'Temui seluruh 89 keluarga pola sejak hari pertama, lalu gunakan 11 soal tambahan untuk mulai menguji variasi.',
+        day1Ids,
+        [
+          '89 soal pertama adalah satu wakil dari masing-masing 89 keluarga pola yang terpetakan. Sebelum menghitung, tulis keluarga pola dan struktur matematis yang mengikat soal.',
+          '11 soal tambahan berasal dari contoh penguatan yang sebelumnya sudah ditandai. Bandingkan apa yang tetap dan apa yang berubah dari soal wakil.',
+          'Untuk setiap soal, jelaskan mengapa persamaan, fungsi, rasio, syarat akar, atau relasi geometri yang kamu gunakan memang ekuivalen dengan informasi soal.',
+          'Tandai soal yang salah, ditebak, atau memerlukan waktu lama. Catat pemicu pengenalan pola, bukan hanya langkah penyelesaian.'
+        ],
+        'Ulangi semua soal salah/lambat. Satu keluarga belum boleh dianggap dikuasai hanya karena satu contoh berhasil.',
+        'Fokus pada akurasi model dan penjelasan; jangan terburu-buru mengejar waktu di 89 paparan pertama.'
+      ),
+      makeDay(2,'2026-12-03','Reinforcement — variasi lintas skill',
+        'Gunakan contoh tambahan yang tersebar pada 19 skill sumber untuk memperkuat manipulasi, pemodelan, dan pembacaan representasi.',
+        day2Ids,
+        [
+          '20 soal pertama merupakan sisa contoh dari set 120 yang sebelumnya telah diberi audit micro-pattern.',
+          '80 soal berikutnya dipilih secara terstratifikasi di dalam skill sumber. Untuk tiap soal, identifikasi relasi yang sama atau berbeda dibandingkan contoh hari pertama.',
+          'Untuk grafik, tabel, dan diagram, sebutkan data yang dibaca langsung, data yang harus dihitung, dan persamaan/relasi yang mendasarinya.',
+          'Setelah menyelesaikan satu soal, tutup rationale dan jelaskan ulang metode dengan kata-katamu sendiri.'
+        ],
+        'Buat daftar skill yang masih sering salah setup. Pilih satu soal reserve baru dari skill tersebut untuk menguji transfer.',
+        'Gunakan batas waktu ringan; pertahankan ketelitian interpretasi dan setup model.'
+      ),
+      makeDay(3,'2026-12-04','Mixed transfer — uji penguasaan mandiri',
+        'Selesaikan 98 contoh tambahan terakhir secara mandiri, lalu audit pola kesalahan dan transfer ke soal reserve.',
+        day3Ids,
+        [
+          '98 soal ini merupakan tambahan terstratifikasi di dalam skill sumber, bukan sekadar pengulangan ID dari dua hari sebelumnya.',
+          'Kerjakan tanpa melihat label micro-pattern atau rationale sebelum menjawab. Pilih sendiri model matematis yang relevan.',
+          'Kelompokkan kesalahan menjadi: pengenalan pola/konsep, pembacaan representasi, setup model, manipulasi aljabar, aritmetika, atau manajemen waktu.',
+          'Untuk soal yang benar, tetap jelaskan invariant dan kapan metode tersebut tidak berlaku.'
+        ],
+        'Ulangi soal salah/lambat, kemudian ambil soal baru dari 312 soal reserve untuk menguji skill yang paling lemah.',
+        'Setelah menyelesaikan blok, habiskan waktu review sampai setiap kesalahan dapat dijelaskan.'
+      )
+    ];
+
+    const allSelectedIds = studyPlan.days.flatMap(day => day.ids);
+    const selectedSet = new Set(allSelectedIds);
+    const selectedQuestions = allSelectedIds.map(id => questionById.get(id)).filter(Boolean);
+    const sourceDomain = studyPlan.sourceDistribution.domain;
+    const sourceFormat = studyPlan.sourceDistribution.format;
+    const selectedDomain = Object.fromEntries(domains.map(domain => [domain,selectedQuestions.filter(q => q.domain === domain).length]));
+    const selectedFormat = {
+      MCQ:selectedQuestions.filter(q => q.type === 'mcq').length,
+      SPR:selectedQuestions.filter(q => q.type !== 'mcq').length
+    };
+    const pct = (value,total) => Number((total ? value / total * 100 : 0).toFixed(1));
+    studyPlan.selectedCount = allSelectedIds.length;
+    studyPlan.reserveCount = bank.length - allSelectedIds.length;
+    studyPlan.selectedDistribution = {
+      domain:selectedDomain,format:selectedFormat,
+      domainPercent:Object.fromEntries(domains.map(domain => [domain,pct(selectedDomain[domain],allSelectedIds.length)])),
+      formatPercent:{MCQ:pct(selectedFormat.MCQ,allSelectedIds.length),SPR:pct(selectedFormat.SPR,allSelectedIds.length)}
+    };
+    studyPlan.domainSummary = Object.fromEntries(domains.map(domain => [
+      domain,{source:sourceDomain[domain],selected:selectedDomain[domain],reserve:sourceDomain[domain]-selectedDomain[domain],
+        sourcePercent:pct(sourceDomain[domain],bank.length),selectedPercent:pct(selectedDomain[domain],allSelectedIds.length)}
+    ]));
+    studyPlan.typeSummary = {
+      MCQ:{source:sourceFormat.MCQ,selected:selectedFormat.MCQ,reserve:sourceFormat.MCQ-selectedFormat.MCQ},
+      SPR:{source:sourceFormat.SPR,selected:selectedFormat.SPR,reserve:sourceFormat.SPR-selectedFormat.SPR}
+    };
+    studyPlan.selectionObjective = '298-question, 3-day expansion: preserve the 120 original audited examples, ensure one micro-pattern-tagged representative for each of the 89 custom families on Day 1, then add 178 source questions selected evenly within the corresponding skill groups. The expansion is a skill-stratified practice set, not a verified four-ID-per-micro-pattern mapping.';
+    studyPlan.caveat = 'The original 120 question-to-micro-pattern tags are preserved. The additional 178 questions are sampled by source skill because a full 610-question ID-to-micro-pattern mapping is not stored in the repository. The 298 total is the cap-four family-capacity target, but the added questions are not individually verified against each micro-pattern family. The 89 labels are rule-assisted custom groupings, not official College Board categories. All 610 source questions are labelled Hard, so this bank does not model the official SAT difficulty mix.';
+    studyPlan.expansionAudit = {
+      taggedOriginalCount:120,firstRepresentatives:89,skillStratifiedAdditions:newCount,
+      selectedCount:allSelectedIds.length,reserveCount:studyPlan.reserveCount,
+      perFamilyMappingVerified:false,
+      method:'Evenly spaced by PDF page within source skill groups, stratified by response format; old 120-question audited set retained.'
+    };
+    studyPlan.masteryProtocol.reserveRule = 'Use the 312 unselected questions as unseen transfer checks. Prioritize source skills where an answer was wrong, guessed, or slow. The 178 added questions extend skill-level practice but are not individually assigned to a micro-pattern family.';
+    const dayLookup = new Map();
+    studyPlan.days.forEach(day => day.ids.forEach(id => dayLookup.set(id,day.day)));
+    (studyPlan.questionAudit || []).forEach(item => { if (dayLookup.has(item.id)) item.day = dayLookup.get(item.id); });
+    return true;
+  }
+
   function renderStudyPlan() {
     if (!studyPlan || !E.sprintDayTabs) return;
     E.sprintPanel.hidden = false;
@@ -149,8 +396,10 @@
     E.sprintSummary.textContent = studyPlan.selectedCount + ' selected questions · ' +
       studyPlan.coveredPatternFamilyCount + '/' + studyPlan.sourcePatternFamilyCount + ' source pattern families represented · ' + studyPlan.reserveCount + ' reserve';
     E.sprintSideNote.textContent = selectedTrack === 'curated'
-      ? '40 questions/day · selection follows the source PDF distribution, not official SAT domain weights'
-      : (selectedTrack === 'reserve' ? '490 unselected questions for unseen transfer checks' : 'Browse all 610 questions from the source PDF');
+      ? (studyPlan.expansionAudit
+          ? '100 / 100 / 98 questions/day · 120 audited examples + 178 skill-stratified additions'
+          : '40 questions/day · original 120-question set')
+      : (selectedTrack === 'reserve' ? studyPlan.reserveCount + ' unselected questions for unseen transfer checks' : 'Browse all 610 questions from the source PDF');
     if (E.sprintLegend) E.sprintLegend.innerHTML = '<span>' + studyPlan.typeSummary.MCQ.selected + ' multiple choice</span><span>' + studyPlan.typeSummary.SPR.selected + ' grid-in</span>';
     E.sprintDayTabs.innerHTML = '';
     E.sprintDayTabs.hidden = selectedTrack !== 'curated';
@@ -165,8 +414,8 @@
       [(audit.coveredPatternFamilies || studyPlan.coveredPatternFamilyCount) + '/' + studyPlan.sourcePatternFamilyCount,'source pattern families covered'],
       [(studyPlan.skillSummary || []).length + '/19','source skills represented'],
       [studyPlan.typeSummary.MCQ.selected + ' / ' + studyPlan.typeSummary.SPR.selected,'MCQ / SPR · source format mix'],
-      [visualCount + '/120','visual prompts · graphs, tables, diagrams'],
-      [(contextAudit.contextual || 0) + ' / ' + (contextAudit.abstract || 0),'contextual / abstract · selected 120 only']
+      [visualCount + '/120','visual prompts · original audited 120'],
+      [(contextAudit.contextual || 0) + ' / ' + (contextAudit.abstract || 0),'contextual / abstract · original audited 120']
     ];
     if (E.sprintRepresentationNote) {
       E.sprintRepresentationNote.textContent =
@@ -176,7 +425,7 @@
         (primaryAudit.graph || 0) + ' graphs · ' +
         (primaryAudit.table || 0) + ' tables · ' +
         (primaryAudit.geometry_diagram || 0) + ' geometry diagrams. ' +
-        'Context is a separate rule-assisted label and describes only the 120 selected questions. The 89 family labels are custom groupings derived from prompts/rationales, not official College Board taxonomy. Every source question in this bank is marked Hard, so the bank does not represent the official SAT difficulty mix. Domain selection follows the PDF: Algebra 147/610, Advanced Math 198/610, PSDA 113/610, Geometry 152/610.';
+        'Representation and context labels above audit the original 120-question tagged set, all of which remain in the expanded sprint. The additional 178 questions are stratified within source skills but are not individually tagged to a micro-pattern or re-audited for visual/context representation. The 89 family labels are custom rule-assisted groupings, not official College Board taxonomy. Every source question is labelled Hard, so the bank does not represent the official SAT difficulty mix. Source domains: Algebra 147, Advanced Math 198, PSDA 113, Geometry 152.';
     }
     auditItems.forEach(([value,label]) => {
       const card = document.createElement('div'); card.className = 'sprint-audit-item';
@@ -196,7 +445,7 @@
           '<td>' + esc((item.selectedIds || []).join(', ')) + '</td>' +
           '<td>' + (firstId ? '<button type="button" class="coverage-open-btn" data-open-id="' + esc(firstId) + '">Open</button>' : '—') + '</td></tr>';
       }).join('');
-      E.sprintCoverage.innerHTML = '<div class="sprint-coverage-scroll"><table class="sprint-coverage-table"><thead><tr><th>Pattern family</th><th>Source</th><th>Picked</th><th>Reserve</th><th>Selected IDs</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      E.sprintCoverage.innerHTML = '<div class="sprint-coverage-scroll"><table class="sprint-coverage-table"><thead><tr><th>Pattern family</th><th>Source</th><th>Tagged 120 sample</th><th>Outside tagged sample</th><th>Tagged IDs</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
       E.sprintCoverage.querySelectorAll('[data-open-id]').forEach(button => button.addEventListener('click', () => {
         const id = button.dataset.openId;
         const index = bank.findIndex(item => item.id === id);
@@ -383,7 +632,7 @@
     if (E.microPattern) E.microPattern.textContent = qAudit
       ? qAudit.microPattern.replace(/_/g,' ') + ' · source ' + (family ? family.sourceCount : '—') +
         ' · selected ' + (family ? family.selectedCount : '—') + ' · reserve ' + (family ? family.reserveCount : '—')
-      : 'Not included in the 120-question representative set';
+      : 'Expanded practice sample · assigned within source skill; exact micro-pattern not individually verified';
     E.page.textContent = 'PDF page ' + q.page;
     E.answerType.textContent = q.type === 'mcq' ? 'MULTIPLE CHOICE' : 'GRID-IN';
     E.mcq.hidden = q.type !== 'mcq'; E.spr.hidden = q.type === 'mcq';
