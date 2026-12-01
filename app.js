@@ -122,7 +122,7 @@
     if (visible.length && visible.indexOf(currentIndex) < 0) currentIndex = visible[0];
   }
   function normalizeSkill(value) {
-    return String(value || '').replace(/propor\\s+tional/gi,'proportional').replace(/\\s+/g,' ').trim().toLowerCase();
+    return String(value || '').replace('propor tional','proportional').split(' ').filter(Boolean).join(' ').toLowerCase();
   }
 
   function renderStudyPlan() {
@@ -145,7 +145,7 @@
       [studyPlan.selectedCount + '/610','selected pattern-focused questions'],
       [(studyPlan.skillSummary || []).length + '/19','official source skills covered'],
       [mastered.size + '/' + groups.length,'skills marked mastered'],
-      ['0.31','maximum same-skill text similarity']
+      [String(Number(audit.maxSameSkillCosineSimilarity || 0).toFixed(2)),'maximum same-skill text similarity']
     ];
     auditItems.forEach(([value,label]) => {
       const card = document.createElement('div'); card.className = 'sprint-audit-item';
