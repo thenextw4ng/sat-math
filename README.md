@@ -1,163 +1,148 @@
-# SAT Math — 3-Day Pattern Mastery Sprint
+# SAT Math — 3-Day Source-Representative Pattern Sprint
 
-A browser-based SAT Math practice app built around the user's licensed local question-bank PDF. The original PDF is selected in the browser and rendered locally; question pages are not copied into the repository.
+A local browser-based practice app for a supplied SAT Math question-bank PDF. The 120-question sprint is deliberately selected from the full 610-question source bank as a **pattern-family sampler**: it touches every identified source family at least once, then uses the remaining questions as unseen transfer tests.
+
+The selection is not an official College Board taxonomy or a guarantee that completing 120 questions makes all 490 reserve questions automatic. The custom pattern labels are rule-assisted groupings derived from question prompts and rationales.
 
 ## Run locally
 
-1. Install the PDF manifest dependency:
+1. Install the manifest dependency:
 
    ```bash
    python3 -m pip install -r requirements.txt
    ```
 
-2. Generate the metadata-only manifest from the source PDF:
+2. Build the metadata-only question manifest:
 
    ```bash
    python3 scripts/build_bank.py "/path/to/questionbank-export-2026-11-19.pdf"
    ```
 
-3. Start the local web server from the repository root:
+3. Start a local web server:
 
    ```bash
    python3 -m http.server 8000
    ```
 
-4. Open `http://localhost:8000`, then select the same PDF using **Load question PDF**.
+4. Open `http://localhost:8000`, then use **Load question PDF** to select the same source PDF.
 
-The app uses PDF.js from a CDN to render the chosen page in the browser. An internet connection is required for PDF.js and fonts. The PDF itself is not uploaded by this app.
+The PDF is rendered locally in the browser with PDF.js. It is not uploaded by the app. The app loads three compact gzip-compressed study-plan data files and uses the browser's `DecompressionStream` API.
 
-## Source-bank audit
+## What is in the source bank?
 
-The supplied export contains **642 pages and 610 unique Question IDs**. It has 387 multiple-choice questions and 223 student-produced-response (SPR / grid-in) questions. All 610 questions are tagged **Hard** in the source export; the app does not infer additional difficulty levels.
+The supplied export has **642 pages and 610 unique Question IDs**. The source counts are:
 
-| Domain | Source | Selected | Reserve | Selected share |
-|---|---:|---:|---:|---:|
-| Algebra | 147 | 42 | 105 | 35% |
-| Advanced Math | 198 | 42 | 156 | 35% |
-| Problem-Solving and Data Analysis | 113 | 18 | 95 | 15% |
-| Geometry and Trigonometry | 152 | 18 | 134 | 15% |
-| **Total** | **610** | **120** | **490** | **100%** |
-
-The selection follows the College Board's approximate SAT Math content-domain weights. The selected practice set contains **90 MCQ and 30 SPR** questions (75% / 25%), matching the College Board's approximate operational response-format distribution. These are practice-set quotas, not a claim that the exact same domain-by-format combination appears on every test form.
-
-## Three-day sprint · December 2–4, 2026
-
-The previous 5-day / 375-question workload has been replaced by **120 selected questions: 40 per day**. This is a focused hard-question pattern set, not a complete adaptive SAT mock test.
-
-| Day | Focus | Total | MCQ | SPR | Algebra | Advanced Math | PSDA | Geometry |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| 1 — Recognize the structure | Identify the model before calculating | 40 | 30 | 10 | 14 | 14 | 6 | 6 |
-| 2 — Change representations | Recognize the same structure in a new form | 40 | 30 | 10 | 14 | 14 | 6 | 6 |
-| 3 — Transfer and execute | Solve independently, then test a fresh variant | 40 | 30 | 10 | 14 | 14 | 6 | 6 |
-| **Total** | | **120** | **90** | **30** | **42** | **42** | **18** | **18** |
-
-Each day is split into 30 multiple-choice and 10 student-produced-response questions. Each day also includes all four SAT domains. The precise domain/format split inside a day is recorded in `data/study-plan.json`.
-
-All **19 source skills** are covered with quotas scaled to how often each skill appears in the source bank. The app shows the daily focus, tasks, and review guidance, plus the Question IDs and PDF page references associated with each skill.
-
-
-## Context and representation audit · completed for all 120 selected questions
-
-Each selected prompt page was visually reviewed and assigned two independent labels:
-
-1. **Context:** contextual means an explicit real-world, scientific, economic, social, or operational setting; abstract means a mathematical relationship without an applied setting.
-2. **Primary representation:** exactly one dominant prompt form is recorded: graph, table, geometric diagram, contextual text/formula, or abstract symbolic/geometric text. Context is cross-cutting: a graph about a real-world situation is both a graph representation and a contextual question.
-
-### Overall results
-
-| Audit dimension | Count | Share |
+| Source domain | Questions | Share |
 |---|---:|---:|
-| Contextual | 63 | 52.5% |
-| Abstract | 57 | 47.5% |
-| Graph as primary representation | 14 | 11.7% |
-| Table as primary representation | 7 | 5.8% |
-| Geometric diagram as primary representation | 4 | 3.3% |
-| Contextual text/formula as primary representation | 52 | 43.3% |
-| Abstract symbolic/geometric text as primary representation | 43 | 35.8% |
+| Algebra | 147 | 24.1% |
+| Advanced Math | 198 | 32.5% |
+| Problem-Solving and Data Analysis | 113 | 18.5% |
+| Geometry and Trigonometry | 152 | 24.9% |
+| **Total** | **610** | **100%** |
 
-There are **25 visually presented graph/table/diagram questions (20.8%)**. The primary-representation categories are mutually exclusive and sum to 120. The contextual/abstract labels are separate and therefore do not sum with those categories.
+The source response formats are **386 MCQ (63.3%)** and **224 student-produced response (SPR / grid-in, 36.7%)**. All 610 questions are labelled **Hard** in the export. Consequently, this question bank does not represent the official SAT's full difficulty distribution.
 
-Contextual/abstract split by day is also reasonably balanced: Day 1 has 19 contextual / 21 abstract, Day 2 has 21 / 19, and Day 3 has 23 / 17. Every day contains 30 MCQ and 10 SPR questions.
+## The 120-question selection
 
-### Representation audit by source skill
+The sprint selects **120 questions (40 per day)** and leaves **490 questions in reserve**. It represents **all 89 custom pattern-family labels (89/89)** detected in the source export.
 
-| Source skill | Selected | Contextual / abstract | Primary representations |
-|---|---:|---:|---|
-| Linear equations in one variable | 6 | 4 / 2 | 4 contextual text, 2 abstract symbolic |
-| Systems of two linear equations | 12 | 6 / 6 | 3 graph, 6 contextual text, 3 abstract symbolic |
-| Linear equations in two variables | 9 | 6 / 3 | 4 graph, 1 table, 3 contextual text, 1 abstract symbolic |
-| Linear functions | 9 | 9 / 0 | 8 contextual text, 1 graph |
-| Linear inequalities | 6 | 4 / 2 | 4 contextual text, 1 graph, 1 abstract symbolic |
-| Nonlinear functions | 22 | 11 / 11 | 8 abstract symbolic, 10 contextual text, 2 graph, 2 table |
-| Nonlinear equations and systems | 13 | 2 / 11 | 11 abstract symbolic, 2 contextual text |
-| Equivalent expressions | 7 | 0 / 7 | 7 abstract symbolic |
-| Percentages | 5 | 5 / 0 | 5 contextual text |
-| One-variable data | 4 | 4 / 0 | 2 table, 2 contextual text |
-| Ratios, rates, proportional relationships, and units | 3 | 3 / 0 | 3 contextual text |
-| Two-variable data | 2 | 2 / 0 | 1 table, 1 graph |
-| Probability and conditional probability | 2 | 2 / 0 | 1 table, 1 contextual text |
-| Inference from sample statistics and margin of error | 1 | 1 / 0 | 1 contextual text |
-| Evaluating statistical claims | 1 | 1 / 0 | 1 contextual text |
-| Right triangles and trigonometry | 5 | 1 / 4 | 4 abstract symbolic/geometric text, 1 geometric diagram |
-| Circles | 5 | 0 / 5 | 3 abstract symbolic, 1 graph, 1 geometric diagram |
-| Area and volume | 4 | 2 / 2 | 2 contextual text, 1 abstract symbolic, 1 graph |
-| Lines, angles, and triangles | 4 | 0 / 4 | 2 abstract symbolic/geometric text, 2 geometric diagrams |
+| Domain | Source | Selected | Reserve |
+|---|---:|---:|---:|
+| Algebra | 147 | 28 | 119 |
+| Advanced Math | 198 | 36 | 162 |
+| Problem-Solving and Data Analysis | 113 | 28 | 85 |
+| Geometry and Trigonometry | 152 | 28 | 124 |
+| **Total** | **610** | **120** | **490** |
 
-### What the audit says about representativeness
+| Format | Source | Selected | Reserve |
+|---|---:|---:|---:|
+| MCQ | 386 | 76 | 310 |
+| SPR / grid-in | 224 | 44 | 180 |
+| **Total** | **610** | **120** | **490** |
 
-**Strong representation spread:** systems of linear equations, linear equations in two variables, nonlinear functions, circles, and two-variable data include more than one primary representation. Nonlinear functions has the broadest spread, including contextual models, symbolic forms, graphs, and tables.
+The selection is source-informed, not a reproduction of official SAT domain weights. Domain and skill representation are balanced against the 610-question PDF and the need to include all 89 custom families. The MCQ/SPR ratio matches the source ratio.
 
-**Narrower representation spread:** percentages and ratios/rates are all contextual-text items in this selected set. Equivalent expressions is entirely symbolic, which is natural for that skill, but the selected examples should still be distinguished by transformation type rather than treated as one repeated template. Nonlinear equations are mostly symbolic, with two applied formula rearrangements.
+### Three-day execution plan · December 2–4, 2026
 
-**Insufficient within-skill sample:** inference from sample statistics and evaluating statistical claims each have only one selected question. One item establishes basic skill coverage but cannot demonstrate pattern or representation mastery. A fresh reserve question is mandatory for these skills.
+| Day | Focus | MCQ | SPR | Algebra | Advanced Math | PSDA | Geometry |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 1 — Core structure | Build the model and state the invariant | 25 | 15 | 10 | 12 | 9 | 9 |
+| 2 — Representation transfer | Translate between words, equations, graphs, tables, and diagrams | 25 | 15 | 9 | 12 | 9 | 10 |
+| 3 — Mixed transfer | Independent mixed solving and error analysis | 26 | 14 | 9 | 12 | 10 | 9 |
+| **Total** | | **76** | **44** | **28** | **36** | **28** | **28** |
 
-The set therefore has a balanced contextual/abstract split and deliberate graph/table/diagram exposure, but **it does not give equal representation diversity to every skill**. The skill cards show the exact Question IDs, representation counts, context split, and the audit note for each skill. Use the 490-question reserve to supply transfer variants where the audit identifies a narrow or single-example skill.
+**Day 1 — Core structure.** Before calculating, identify what is asked, the likely pattern family, and the equation/function/ratio/root condition/geometric relation that governs the problem. Explain why the method works.
 
-### Important limits
+**Day 2 — Representation transfer.** Translate between verbal descriptions, symbolic expressions, graphs, tables, and geometry diagrams. State what is read directly and what must be calculated. Convert visual information into the underlying mathematical relationship.
 
-- All 610 questions in the source export are tagged **Hard**. The selected 120 cannot represent the official test's full difficulty mix.
-- The 52.5% / 47.5% contextual/abstract ratio is measured on the selected 120 only. It has **not** been established as the ratio of the entire 610-question bank.
-- Primary representation is a prompt-level classification; it does not imply that a question lacks supporting equations or verbal explanation.
-- Classification confirms observable prompt form, not a complete proof that every mathematical micro-pattern in the source skill has been covered.
+**Day 3 — Mixed transfer.** Solve independently without opening the rationale. Classify each error as pattern recognition/concept, representation reading, model setup, algebraic manipulation, arithmetic, or time management. Then test weak families using a fresh reserve question.
 
-## Pattern audit and mastery method
+The daily allocation is a learning design for this hard-question bank, not official SAT section pacing.
 
-Each of the 19 skill cards contains:
-- recurring problem patterns associated with that source skill;
-- prerequisite concepts and techniques to review;
-- the mathematical invariant that should remain true when a question changes;
-- a transfer check that changes numbers, wording, context, or representation.
+## Pattern-family coverage
 
-The selection process first enforces domain, skill, and response-format quotas. A text-similarity pass is used only as a redundancy screen; a manual pattern check is also needed because two questions in different response formats can still test the same mathematical structure. An additional manual review found two cross-format overlaps: two no-solution parameter questions in linear systems, and two tangent-segment quadrilateral questions in circles. They were replaced with a graph-to-system interpretation question and an arc-length question, respectively. This reduces obvious repetition but does not prove that every micro-pattern is covered. Text similarity is only a screening signal; equations, symbols, tables, graphs, and diagrams must still be reviewed in the source PDF.
+The plan groups the source into **89 rule-assisted micro-pattern families** inside the 19 source skill labels. Examples include translating a context into an equation, classifying a linear system by intersections, matching an exponential multiplier to repeated change, rewriting exponents/radicals, conditional probability from a two-way table, sampling and margin-of-error interpretation, and geometric relations from a diagram.
 
-A skill should be marked **Mastered** only after all three conditions are met:
-1. solve its selected examples without relying on a worked rationale;
-2. explain the invariant mathematical structure, rather than only naming a procedure;
-3. solve a fresh reserve question after changing at least one number, context, or representation.
+The dashboard's **89-family coverage table** displays, for every family:
+- how many source questions were assigned to the family;
+- how many were selected for the 120-question sprint;
+- how many remain in the 490-question reserve;
+- selected Question IDs, with a shortcut to open a selected representative.
 
-Use the reserve questions to test transfer or repair a weak pattern. The 490 unselected questions are optional targeted practice, not a second mandatory workload.
+The 89 labels are **not official College Board categories**. They are pragmatic groupings generated from the source prompt/rationale patterns with rule-assisted classification. A single family can contain genuine variants; therefore, family coverage does not imply that every sub-variant has been practiced.
 
-## Features
+**60 of the 89 families have only one selected representative.** This is unavoidable in a 120-question sampler spanning 89 families. For those families in particular, use at least one unseen reserve item as a transfer test.
 
-- Interactive A–D selection and numeric grid-in answer entry.
-- Automatic checking, fraction/decimal equivalence, browser-local progress, accuracy, bookmarks, domain/skill filters, random questions, and navigation.
-- Question rendering clipped before the source answer/rationale section.
-- Three-day selected set, full bank, and reserve study-set switching.
-- Per-day tabs with domain mix and completion counts.
-- Daily focus, execution tasks, and review guidance.
-- 19 pattern cards with materials, invariants, transfer checks, and locally saved mastery status.
-- Domain-specific error checklist with source PDF page references.
-- Curated Indonesian explanations and Desmos-only guides for the first six Question IDs. For other IDs, the app copies a source-specific prompt containing the Question ID and PDF page to prepare an Indonesian rationale paraphrase and Desmos walkthrough.
+## Representation and context audit of the selected 120
 
-## Project files
+All 120 selected prompt pages were reviewed in rendered PDF contact sheets, with manual corrections to obvious keyword-only false positives. Each item receives one dominant primary-representation label and a separate context-proxy label.
 
-- `index.html`, `app.js`, `styles.css` — web app
-- `scripts/build_bank.py` — creates a metadata-only manifest from the local PDF
-- `data/questions.json` — generated locally and ignored by Git
-- `data/study-plan.json` — committed 3-day selection, 120 question-level context/representation classifications, skill-level audit summaries, and Question IDs
-- `data/desmos-solutions.json` — curated guides keyed by Question ID
+| Primary representation | Count |
+|---|---:|
+| Abstract symbolic | 44 |
+| Contextual text/formula | 40 |
+| Table | 15 |
+| Geometry diagram | 12 |
+| Graph | 9 |
+| **Total** | **120** |
 
-The manifest contains IDs, page numbers, domain/skill metadata, crop boundaries, and answer keys. The study plan stores Question IDs and selection metadata only; it does not contain question wording or page images. The source PDF is selected in the browser and remains local. **Do not commit the source PDF or page-image copies to this repository.**
+There are **36/120 (30%) visually presented graph, table, or diagram questions** in the selected set.
+
+The separate context-proxy classification is **56 contextual / 64 abstract**. These numbers describe only the 120 selected questions; the full 610-question contextual/abstract distribution has not been established. Context proxy is a rule-assisted classification, not an official SAT category.
+
+## Mastery and transfer protocol
+
+A pattern family should be marked provisionally mastered only after all three checks:
+
+1. Independently solve its selected representative without opening the source rationale.
+2. Explain the invariant mathematical structure, not just the sequence of steps.
+3. Solve at least one **fresh reserve question** from the same family after a change in value, wording, context, or representation.
+
+Do not assume the remaining 490 questions will be easy automatically. The selected set is meant to build broad pattern recognition; the reserve is deliberately retained for unseen transfer checks, especially where a family has only one selected example or the selected question was slow, guessed, or incorrect.
+
+## App features
+
+- 3-day selected sprint, complete 610-question bank, and 490-question reserve views.
+- Daily tabs, daily focus and task instructions, and completion counts.
+- Per-question micro-pattern label and source / selected / reserve family counts.
+- Full 89-family coverage table with selected Question IDs and an **Open** shortcut.
+- PDF page rendering clipped before the answer/rationale section.
+- A–D multiple-choice selection and SPR numeric entry.
+- Automatic answer checking, accepted fraction/decimal equivalents, bookmarks, progress and accuracy saved locally in the browser.
+- Skill and domain filtering, search by skill or Question ID, and navigation.
+- Desmos link and source-specific explanation prompt.
+
+## Project data files
+
+- `index.html`, `app.js`, `styles.css` — browser app.
+- `scripts/build_bank.py` — builds the metadata-only question manifest from the local PDF.
+- `data/questions.json` — generated locally and ignored by Git.
+- `data/sprint-core.json.gz` — selection objective, source/selected distributions, day schedules, and mastery protocol.
+- `data/sprint-patterns.json.gz` — skill labels, 89 family groups, source/selected/reserve counts, and family-to-question mapping.
+- `data/sprint-audit.json.gz` — per-question context/representation/day audit and day-level metrics.
+- `data/desmos-solutions.json` — curated Desmos guides.
+
+The compressed plan files contain metadata and Question IDs, not question wording or PDF page images. Do not commit the source PDF or page-image copies to this repository.
 
 ## Official references
 

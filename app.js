@@ -244,15 +244,6 @@
       });
     }
 
-    E.sprintTraps.innerHTML = '';
-    (studyPlan.commonErrorChecks || []).forEach(item => {
-      const card = document.createElement('article'); card.className = 'sprint-trap-card';
-      const heading = document.createElement('strong'); heading.textContent = item.domain;
-      const body = document.createElement('p'); body.textContent = item.watch;
-      const source = document.createElement('small'); source.textContent = 'Source PDF pages ' + item.sourcePages;
-      card.appendChild(heading); card.appendChild(body); card.appendChild(source);
-      E.sprintTraps.appendChild(card);
-    });
     const addTab = (dayValue,title,sub,active) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -339,6 +330,7 @@
       E.canvas.hidden = true; E.placeholder.hidden = false;
       E.placeholder.innerHTML = '<div class="placeholder-icon">⌕</div><strong>No questions in this view</strong><p>Change a filter or switch to another study set.</p>';
       E.solution.hidden = true;
+      if (E.microPattern) E.microPattern.textContent = '';
       return;
     }
     const q = question(), pos = visiblePosition(), attempt = state.attempts[q.id];
