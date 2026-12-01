@@ -12,6 +12,7 @@
     studyTrack:$('studyTrack'), sprintPanel:$('sprintPanel'), sprintSummary:$('sprintSummary'),
     sprintSideNote:$('sprintSideNote'), sprintDayTabs:$('sprintDayTabs'), sprintAudit:$('sprintAudit'), sprintTraps:$('sprintTraps'),
     sprintPatterns:$('sprintPatterns'), sprintLegend:$('sprintLegend'),
+    sprintDayGuide:$('sprintDayGuide'),
     next:$('nextBtn'), prevBottom:$('prevBottomBtn'), nextBottom:$('nextBottomBtn'), filtered:$('filteredCount'),
     sideAttempted:$('sideAttempted'), sideProgress:$('sideProgress'), sideAccuracy:$('sideAccuracy'),
     sideBookmarked:$('sideBookmarked'), metricTotal:$('metricTotal'), metricAttempted:$('metricAttempted'),
@@ -234,7 +235,46 @@
       const mixLabel = 'A' + mix['Algebra'] + ' · AM' + mix['Advanced Math'] +
         ' · PSDA' + mix['Problem-Solving and Data Analysis'] + ' · G' + mix['Geometry and Trigonometry'];
       addTab(day.day,'Day ' + day.day,dateLabel + ' · ' + mixLabel + ' · ' + attempted + '/' + day.total + ' done',String(selectedDay) === String(day.day));
-    });
+    })
+    if (E.sprintDayGuide) {
+      E.sprintDayGuide.innerHTML = '';
+      const guideDays = selectedDay === 'all'
+        ? studyPlan.days
+        : studyPlan.days.filter(day => day.day === Number(selectedDay));
+      guideDays.forEach(day => {
+        const card = document.createElement('article');
+        card.className = 'sprint-day-guide-card';
+        const top = document.createElement('div');
+        top.className = 'sprint-day-guide-top';
+        const title = document.createElement('strong');
+        title.textContent = 'DAY ' + day.day + ' · DEC ' + day.date.slice(8,10);
+        const target = document.createElement('span');
+        target.textContent = day.target;
+        top.append(title,target);
+        const heading = document.createElement('h3');
+        heading.textContent = day.title;
+        const focus = document.createElement('p');
+        focus.className = 'sprint-day-guide-focus';
+        focus.textContent = day.focus;
+        const tasks = document.createElement('ul');
+        (day.tasks || []).forEach(taskText => {
+          const item = document.createElement('li');
+          item.textContent = taskText;
+          tasks.appendChild(item);
+        });
+        card.append(top,heading,focus,tasks);
+        if (selectedDay !== 'all') {
+          const reviewLabel = document.createElement('strong');
+          reviewLabel.className = 'sprint-pattern-label';
+          reviewLabel.textContent = 'Review wajib';
+          const review = document.createElement('p');
+          review.className = 'sprint-day-guide-review';
+          review.textContent = day.review || '';
+          card.append(reviewLabel,review);
+        }
+        E.sprintDayGuide.appendChild(card);
+      });
+    };
   }
 
   function updateStats() {
