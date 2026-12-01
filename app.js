@@ -135,9 +135,9 @@
     E.sprintSummary.textContent = studyPlan.selectedCount + ' selected questions across ' +
       (studyPlan.skillSummary || []).length + ' source skills · ' + studyPlan.reserveCount + ' questions in reserve';
     E.sprintSideNote.textContent = selectedTrack === 'curated'
-      ? '26–27 questions per day · December 2–4 · all four SAT domains'
-      : (selectedTrack === 'reserve' ? '530 unselected questions for targeted transfer practice' : 'Browse the complete 610-question source bank');
-    if (E.sprintLegend) E.sprintLegend.innerHTML = '<span>60 multiple choice</span><span>20 grid-in</span>';
+      ? '40 questions per day · December 2–4 · all four SAT domains'
+      : (selectedTrack === 'reserve' ? '490 unselected questions for targeted transfer practice' : 'Browse the complete 610-question source bank');
+    if (E.sprintLegend) E.sprintLegend.innerHTML = '<span>90 multiple choice</span><span>30 grid-in</span>';
     E.sprintDayTabs.innerHTML = '';
     E.sprintDayTabs.hidden = selectedTrack !== 'curated';
     E.sprintAudit.innerHTML = '';
@@ -235,7 +235,7 @@
       const mixLabel = 'A' + mix['Algebra'] + ' · AM' + mix['Advanced Math'] +
         ' · PSDA' + mix['Problem-Solving and Data Analysis'] + ' · G' + mix['Geometry and Trigonometry'];
       addTab(day.day,'Day ' + day.day,dateLabel + ' · ' + mixLabel + ' · ' + attempted + '/' + day.total + ' done',String(selectedDay) === String(day.day));
-    })
+    });
     if (E.sprintDayGuide) {
       E.sprintDayGuide.innerHTML = '';
       const guideDays = selectedDay === 'all'
@@ -274,7 +274,7 @@
         }
         E.sprintDayGuide.appendChild(card);
       });
-    };
+    }
   }
 
   function updateStats() {
