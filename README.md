@@ -63,7 +63,7 @@ Each of the 19 skill cards contains:
 - the mathematical invariant that should remain true when a question changes;
 - a transfer check that changes numbers, wording, context, or representation.
 
-The selection process first enforces domain, skill, and response-format quotas. It then uses a greedy max-min TF-IDF novelty pass over readable question text, separately within each source skill and response format. The selected set's maximum within-skill cosine similarity is **0.4808**; no selected pair reached **0.95**. This is a textual redundancy screen, not proof that questions test mathematically distinct structures. Equations, symbols, tables, graphs, and diagrams may be visual elements, so the source PDF remains authoritative.
+The selection process first enforces domain, skill, and response-format quotas. A text-similarity pass is used only as a redundancy screen; a manual pattern check is also needed because two questions in different response formats can still test the same mathematical structure. An additional manual review found two cross-format overlaps: two no-solution parameter questions in linear systems, and two tangent-segment quadrilateral questions in circles. They were replaced with a graph-to-system interpretation question and an arc-length question, respectively. This reduces obvious repetition but does not prove that every micro-pattern is covered. Text similarity is only a screening signal; equations, symbols, tables, graphs, and diagrams must still be reviewed in the source PDF.
 
 A skill should be marked **Mastered** only after all three conditions are met:
 1. solve its selected examples without relying on a worked rationale;
