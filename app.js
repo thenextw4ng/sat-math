@@ -11,7 +11,7 @@
     copyPrompt:$('copyPromptBtn'), bookmark:$('bookmarkBtn'), random:$('randomBtn'), prev:$('prevBtn'),
     studyTrack:$('studyTrack'), sprintPanel:$('sprintPanel'), sprintSummary:$('sprintSummary'),
     sprintSideNote:$('sprintSideNote'), sprintDayTabs:$('sprintDayTabs'), sprintAudit:$('sprintAudit'), sprintTraps:$('sprintTraps'),
-    sprintPatterns:$('sprintPatterns'), sprintLegend:$('sprintLegend'),
+    sprintPatterns:$('sprintPatterns'), sprintLegend:$('sprintLegend'), sprintRepresentationNote:$('sprintRepresentationNote'),
     sprintDayGuide:$('sprintDayGuide'),
     next:$('nextBtn'), prevBottom:$('prevBottomBtn'), nextBottom:$('nextBottomBtn'), filtered:$('filteredCount'),
     sideAttempted:$('sideAttempted'), sideProgress:$('sideProgress'), sideAccuracy:$('sideAccuracy'),
@@ -142,12 +142,26 @@
     E.sprintDayTabs.hidden = selectedTrack !== 'curated';
     E.sprintAudit.innerHTML = '';
     const audit = studyPlan.patternAudit || {};
+    const repAudit = studyPlan.representationAudit || {};
+    const contextAudit = repAudit.contextDistribution || {};
+    const primaryAudit = repAudit.primaryRepresentationDistribution || {};
+    const visualCount = repAudit.visualRepresentationCount || 0;
     const auditItems = [
-      [studyPlan.selectedCount + '/610','selected pattern-focused questions'],
-      [(studyPlan.skillSummary || []).length + '/19','source skills covered'],
-      [mastered.size + '/' + groups.length,'skills marked mastered'],
-      [(audit.knownRedundanciesRemoved || []).length + ' replaced','overlapping pattern pairs repaired']
+      [studyPlan.selectedCount + '/610','selected questions · 120 unique source IDs'],
+      [(studyPlan.skillSummary || []).length + '/19','source skills represented'],
+      [(contextAudit.contextual || 0) + ' / ' + (contextAudit.abstract || 0),'contextual / abstract questions'],
+      [visualCount + '/120','visual prompts: ' + (primaryAudit.graph || 0) + ' graphs · ' + (primaryAudit.table || 0) + ' tables · ' + (primaryAudit.geometry_diagram || 0) + ' geometry figures']
     ];
+    if (E.sprintRepresentationNote) {
+      E.sprintRepresentationNote.textContent =
+        'Primary representation across the selected set: ' +
+        (primaryAudit.contextual_text || 0) + ' contextual text/formula · ' +
+        (primaryAudit.abstract_symbolic || 0) + ' abstract symbolic/geometric text · ' +
+        (primaryAudit.graph || 0) + ' graphs · ' +
+        (primaryAudit.table || 0) + ' tables · ' +
+        (primaryAudit.geometry_diagram || 0) + ' geometry diagrams. ' +
+        'Context is a separate label: scientific, economic, social, and everyday applications count as contextual. These figures describe the 120 selected questions only, not the full 610-question bank.';
+    }
     auditItems.forEach(([value,label]) => {
       const card = document.createElement('div'); card.className = 'sprint-audit-item';
       const strong = document.createElement('strong'); strong.textContent = value;
@@ -190,6 +204,29 @@
         const transfer = document.createElement('p');
         transfer.className = 'sprint-pattern-transfer';
         transfer.textContent = group.transferCheck || '';
+        const representationAudit = group.representationAudit || {};
+        const representationTitle = document.createElement('strong');
+        representationTitle.className = 'sprint-pattern-label';
+        representationTitle.textContent = 'Audit representasi & konteks';
+        const representation = document.createElement('p');
+        representation.className = 'sprint-pattern-representation';
+        const modeLabels = {
+          abstract_symbolic:'abstract/symbolic',
+          contextual_text:'contextual text/formula',
+          graph:'graph',
+          table:'table',
+          geometry_diagram:'geometry diagram'
+        };
+        representation.textContent = Object.entries(representationAudit.primaryCounts || {})
+          .map(([mode,count]) => (modeLabels[mode] || mode) + ': ' + count)
+          .join(' · ') || 'Belum ada klasifikasi';
+        const contextLine = document.createElement('p');
+        contextLine.className = 'sprint-pattern-context';
+        contextLine.textContent = 'Contextual ' + (representationAudit.contextual || 0) +
+          ' · Abstract ' + (representationAudit.abstract || 0);
+        const auditNote = document.createElement('p');
+        auditNote.className = 'sprint-pattern-audit-note';
+        auditNote.textContent = representationAudit.note || '';
         const selected = bank.filter(q => planById.has(q.id) &&
           q.domain === group.domain && normalizeSkill(q.skill) === normalizeSkill(group.skill));
         const qids = document.createElement('small');
@@ -202,7 +239,7 @@
         button.className = 'pattern-master-btn';
         button.dataset.patternId = group.id;
         button.textContent = mastered.has(group.id) ? 'Mastered ✓' : 'Mark mastered after a fresh transfer check';
-        card.append(domain,heading,tags,materialsTitle,materials,principleTitle,principle,transferTitle,transfer,qids,button);
+        card.append(domain,heading,tags,materialsTitle,materials,principleTitle,principle,transferTitle,transfer,representationTitle,representation,contextLine,auditNote,qids,button);
         E.sprintPatterns.appendChild(card);
       });
     }
