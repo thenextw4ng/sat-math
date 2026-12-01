@@ -28,55 +28,58 @@ The app uses PDF.js from a CDN to render the chosen page in the browser. An inte
 
 ## Source-bank audit
 
-The supplied export contains **642 pages and 610 unique Question IDs**. It has 387 multiple-choice questions and 223 student-produced-response (grid-in) questions. All 610 questions are tagged **Hard** in the source export; the app does not infer additional difficulty levels.
+The supplied export contains **642 pages and 610 unique Question IDs**. It has 387 multiple-choice questions and 223 student-produced-response (SPR / grid-in) questions. All 610 questions are tagged **Hard** in the source export; the app does not infer additional difficulty levels.
 
-| Domain | Source questions | Selected | Reserve | Selection share |
+| Domain | Source | Selected | Reserve | Selected share |
 |---|---:|---:|---:|---:|
-| Algebra | 147 | 28 | 119 | 35% |
-| Advanced Math | 198 | 28 | 170 | 35% |
-| Problem-Solving and Data Analysis | 113 | 12 | 101 | 15% |
-| Geometry and Trigonometry | 152 | 12 | 140 | 15% |
-| **Total** | **610** | **80** | **530** | **100%** |
+| Algebra | 147 | 42 | 105 | 35% |
+| Advanced Math | 198 | 42 | 156 | 35% |
+| Problem-Solving and Data Analysis | 113 | 18 | 95 | 15% |
+| Geometry and Trigonometry | 152 | 18 | 134 | 15% |
+| **Total** | **610** | **120** | **490** | **100%** |
 
-The four domain quotas mirror the College Board's approximate SAT Math domain weights. The selected practice set contains 60 MCQ and 20 grid-in items; this response-format mix is a selection choice, not a claim about an official SAT format percentage.
+The selection follows the College Board's approximate SAT Math content-domain weights. The selected practice set contains **90 MCQ and 30 SPR** questions (75% / 25%), matching the College Board's approximate operational response-format distribution. These are practice-set quotas, not a claim that the exact same domain-by-format combination appears on every test form.
 
 ## Three-day sprint · December 2–4, 2026
 
-The former 5-day / 375-question plan (75 questions per day) has been replaced by **80 representative questions across three days**:
+The previous 5-day / 375-question workload has been replaced by **120 representative questions: 40 per day**.
 
-| Day | Date | Total | MCQ | Grid-in | Algebra | Advanced Math | PSDA | Geometry |
+| Day | Focus | Total | MCQ | SPR | Algebra | Advanced Math | PSDA | Geometry |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| 1 — Recognize the structure | Dec 2 | 27 | 20 | 7 | 9 | 10 | 4 | 4 |
-| 2 — Repeat with changed representations | Dec 3 | 27 | 20 | 7 | 10 | 9 | 4 | 4 |
-| 3 — Transfer and exam execution | Dec 4 | 26 | 20 | 6 | 9 | 9 | 4 | 4 |
-| **Total** | | **80** | **60** | **20** | **28** | **28** | **12** | **12** |
+| 1 — Recognize the structure | Identify the model before calculating | 40 | 30 | 10 | 14 | 14 | 6 | 6 |
+| 2 — Change representations | Recognize the same structure in a new form | 40 | 30 | 10 | 14 | 14 | 6 | 6 |
+| 3 — Transfer and execute | Solve independently, then test a fresh variant | 40 | 30 | 10 | 14 | 14 | 6 | 6 |
+| **Total** | | **120** | **90** | **30** | **42** | **42** | **18** | **18** |
 
-All 19 source skills are represented. Daily question IDs and skill quotas are stored in `data/study-plan.json`. Each day includes all four SAT domains rather than isolating one domain on a single day.
+Each day is split into 30 multiple-choice and 10 student-produced-response questions. Each day also includes all four SAT domains. The precise domain/format split inside a day is recorded in `data/study-plan.json`.
+
+All **19 source skills** are covered with quotas scaled to how often each skill appears in the source bank. The app shows the daily focus, tasks, and review guidance, plus the Question IDs and PDF page references associated with each skill.
 
 ## Pattern audit and mastery method
 
 Each of the 19 skill cards contains:
-- recurring problem patterns observed in the source skill;
-- the prerequisite concepts and techniques to review;
+- recurring problem patterns associated with that source skill;
+- prerequisite concepts and techniques to review;
 - the mathematical invariant that should remain true when a question changes;
 - a transfer check that changes numbers, wording, context, or representation.
 
-Selection combines per-skill quotas with a greedy TF-IDF marginal-novelty pass over readable question stems and rationales (word unigrams and bigrams). The selected set's maximum within-skill cosine similarity is 0.306; no selected pair reached 0.95. This is a **textual redundancy audit**, not proof that two questions test different mathematics. Equations, symbols, tables, graphs, and diagrams may be embedded as visual content, so the PDF must still be consulted for the actual question.
+The selection process first enforces domain, skill, and response-format quotas. It then uses a greedy max-min TF-IDF novelty pass over readable question text, separately within each source skill and response format. The selected set's maximum within-skill cosine similarity is **0.731**; no selected pair reached **0.95**. This is a textual redundancy screen, not proof that questions test mathematically distinct structures. Equations, symbols, tables, graphs, and diagrams may be visual elements, so the source PDF remains authoritative.
 
 A skill should be marked **Mastered** only after all three conditions are met:
 1. solve its selected examples without relying on a worked rationale;
-2. explain the invariant mathematical structure, rather than just naming a procedure;
+2. explain the invariant mathematical structure, rather than only naming a procedure;
 3. solve a fresh reserve question after changing at least one number, context, or representation.
 
-Use the reserve set to test transfer or repair a genuinely weak pattern. It is not a second mandatory workload: 530 unselected items remain available as targeted practice.
+Use the reserve questions to test transfer or repair a weak pattern. The 490 unselected questions are optional targeted practice, not a second mandatory workload.
 
 ## Features
 
 - Interactive A–D selection and numeric grid-in answer entry.
-- Automatic checking, fraction/decimal equivalence, browser-local progress, accuracy, bookmarks, domain/skill filters, random questions and navigation.
+- Automatic checking, fraction/decimal equivalence, browser-local progress, accuracy, bookmarks, domain/skill filters, random questions, and navigation.
 - Question rendering clipped before the source answer/rationale section.
 - Three-day selected set, full bank, and reserve study-set switching.
-- Per-day tabs with domain and completion counts.
+- Per-day tabs with domain mix and completion counts.
+- Daily focus, execution tasks, and review guidance.
 - 19 pattern cards with materials, invariants, transfer checks, and locally saved mastery status.
 - Domain-specific error checklist with source PDF page references.
 - Curated Indonesian explanations and Desmos-only guides for the first six Question IDs. For other IDs, the app copies a source-specific prompt containing the Question ID and PDF page to prepare an Indonesian rationale paraphrase and Desmos walkthrough.
@@ -89,4 +92,9 @@ Use the reserve set to test transfer or repair a genuinely weak pattern. It is n
 - `data/study-plan.json` — committed metadata-only 3-day selection, pattern audit, skill taxonomy, and Question IDs
 - `data/desmos-solutions.json` — curated guides keyed by Question ID
 
-The manifest contains IDs, page numbers, domain/skill metadata, crop boundaries and answer keys. The study plan stores Question IDs and selection metadata only; it does not contain question wording or page images. The source PDF is selected in the browser and remains local. **Do not commit the source PDF or page-image copies to this repository.**
+The manifest contains IDs, page numbers, domain/skill metadata, crop boundaries, and answer keys. The study plan stores Question IDs and selection metadata only; it does not contain question wording or page images. The source PDF is selected in the browser and remains local. **Do not commit the source PDF or page-image copies to this repository.**
+
+## Official references
+
+- College Board, [The Math Section: Overview](https://satsuite.collegeboard.org/sat/whats-on-the-test/math/overview)
+- College Board, [Digital SAT Suite Assessment Framework](https://satsuite.collegeboard.org/media/pdf/assessment-framework-for-digital-sat-suite.pdf)
