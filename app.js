@@ -11,6 +11,7 @@
     copyPrompt:$('copyPromptBtn'), bookmark:$('bookmarkBtn'), random:$('randomBtn'), prev:$('prevBtn'),
     studyTrack:$('studyTrack'), sprintPanel:$('sprintPanel'), sprintSummary:$('sprintSummary'),
     sprintSideNote:$('sprintSideNote'), sprintDayTabs:$('sprintDayTabs'), sprintAudit:$('sprintAudit'), sprintTraps:$('sprintTraps'),
+    sprintPatterns:$('sprintPatterns'), sprintLegend:$('sprintLegend'),
     next:$('nextBtn'), prevBottom:$('prevBottomBtn'), nextBottom:$('nextBottomBtn'), filtered:$('filteredCount'),
     sideAttempted:$('sideAttempted'), sideProgress:$('sideProgress'), sideAccuracy:$('sideAccuracy'),
     sideBookmarked:$('sideBookmarked'), metricTotal:$('metricTotal'), metricAttempted:$('metricAttempted'),
@@ -27,8 +28,8 @@
   function readState() {
     try {
       const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      return { attempts:s.attempts || {}, bookmarks:s.bookmarks || [], selectedIndex:s.selectedIndex || 0 };
-    } catch (_) { return { attempts:{}, bookmarks:[], selectedIndex:0 }; }
+      return { attempts:s.attempts || {}, bookmarks:s.bookmarks || [], selectedIndex:s.selectedIndex || 0, masteredPatterns:s.masteredPatterns || [] };
+    } catch (_) { return { attempts:{}, bookmarks:[], selectedIndex:0, masteredPatterns:[] }; }
   }
   function saveState() {
     state.selectedIndex = currentIndex;
@@ -65,7 +66,7 @@
       if (pair[2].ok) {
         studyPlan = await pair[2].json();
         studyPlan.days.forEach(day => day.ids.forEach((id,index) => {
-          planById.set(id,{day:day.day,order:index+1});
+          planById.set(id,{day:day.day,order:index+1,total:day.total});
         }));
       } else {
         selectedTrack = 'all';
@@ -115,29 +116,36 @@
     visible = items.map(item => item.i);
     let label = 'Showing ' + visible.length + ' question' + (visible.length === 1 ? '' : 's');
     if (selectedTrack === 'curated' && selectedDay !== 'all') label += ' · Day ' + selectedDay;
-    else if (selectedTrack === 'curated') label += ' · 5-day curated sprint';
+    else if (selectedTrack === 'curated') label += ' · 3-day pattern sprint';
     else if (selectedTrack === 'reserve') label += ' · reserve set';
     E.filtered.textContent = label;
     if (visible.length && visible.indexOf(currentIndex) < 0) currentIndex = visible[0];
   }
+  function normalizeSkill(value) {
+    return String(value || '').replace(/propor\\s+tional/gi,'proportional').replace(/\\s+/g,' ').trim().toLowerCase();
+  }
+
   function renderStudyPlan() {
     if (!studyPlan || !E.sprintDayTabs) return;
     E.sprintPanel.hidden = false;
     E.studyTrack.value = selectedTrack;
-    E.sprintSummary.textContent = studyPlan.selectedCount + ' representative questions across 19 skills · ' +
-      studyPlan.reserveCount + ' questions kept in reserve';
+    const groups = studyPlan.patternGroups || [];
+    const mastered = new Set(state.masteredPatterns || []);
+    E.sprintSummary.textContent = studyPlan.selectedCount + ' selected questions across ' +
+      (studyPlan.skillSummary || []).length + ' source skills · ' + studyPlan.reserveCount + ' questions in reserve';
     E.sprintSideNote.textContent = selectedTrack === 'curated'
-      ? '75 questions per day · November 30–December 4'
-      : (selectedTrack === 'reserve' ? 'Unselected questions for targeted repair and unfamiliar variants' : 'Browse the complete 610-question source bank');
+      ? '26–27 questions per day · December 2–4 · all four SAT domains'
+      : (selectedTrack === 'reserve' ? '530 unselected questions for targeted transfer practice' : 'Browse the complete 610-question source bank');
+    if (E.sprintLegend) E.sprintLegend.innerHTML = '<span>60 multiple choice</span><span>20 grid-in</span>';
     E.sprintDayTabs.innerHTML = '';
     E.sprintDayTabs.hidden = selectedTrack !== 'curated';
     E.sprintAudit.innerHTML = '';
     const audit = studyPlan.patternAudit || {};
     const auditItems = [
-      [studyPlan.selectedCount + '/610','selected for broad coverage'],
-      [(studyPlan.skillSummary || []).length + '/19','source skills represented'],
-      [audit.candidateFamilyCount || '—', 'candidate repeated-stem families'],
-      [audit.questionCountInCandidateFamilies || '—', 'questions inside those families']
+      [studyPlan.selectedCount + '/610','selected pattern-focused questions'],
+      [(studyPlan.skillSummary || []).length + '/19','official source skills covered'],
+      [mastered.size + '/' + groups.length,'skills marked mastered'],
+      ['0.31','maximum same-skill text similarity']
     ];
     auditItems.forEach(([value,label]) => {
       const card = document.createElement('div'); card.className = 'sprint-audit-item';
@@ -145,6 +153,59 @@
       const span = document.createElement('span'); span.textContent = label;
       card.appendChild(strong); card.appendChild(span); E.sprintAudit.appendChild(card);
     });
+
+    if (E.sprintPatterns) {
+      E.sprintPatterns.innerHTML = '';
+      groups.forEach(group => {
+        const card = document.createElement('article');
+        card.className = 'sprint-pattern-card' + (mastered.has(group.id) ? ' mastered' : '');
+        const domain = document.createElement('div');
+        domain.className = 'sprint-pattern-domain';
+        domain.textContent = group.domain;
+        const heading = document.createElement('h3');
+        heading.textContent = group.skill;
+        const tags = document.createElement('div');
+        tags.className = 'sprint-pattern-tags';
+        (group.patterns || []).forEach(pattern => {
+          const tag = document.createElement('span');
+          tag.textContent = pattern;
+          tags.appendChild(tag);
+        });
+        const materialsTitle = document.createElement('strong');
+        materialsTitle.className = 'sprint-pattern-label';
+        materialsTitle.textContent = 'Materi inti';
+        const materials = document.createElement('p');
+        materials.className = 'sprint-pattern-materials';
+        materials.textContent = (group.materials || []).join(' · ');
+        const principleTitle = document.createElement('strong');
+        principleTitle.className = 'sprint-pattern-label';
+        principleTitle.textContent = 'Invarian yang harus dipahami';
+        const principle = document.createElement('p');
+        principle.className = 'sprint-pattern-principle';
+        principle.textContent = group.principle || '';
+        const transferTitle = document.createElement('strong');
+        transferTitle.className = 'sprint-pattern-label';
+        transferTitle.textContent = 'Tes transfer';
+        const transfer = document.createElement('p');
+        transfer.className = 'sprint-pattern-transfer';
+        transfer.textContent = group.transferCheck || '';
+        const selected = bank.filter(q => planById.has(q.id) &&
+          q.domain === group.domain && normalizeSkill(q.skill) === normalizeSkill(group.skill));
+        const qids = document.createElement('small');
+        qids.className = 'sprint-pattern-qids';
+        qids.textContent = selected.length
+          ? 'Question IDs: ' + selected.map(q => q.id).join(', ') + ' · PDF pages: ' + selected.map(q => q.page).join(', ')
+          : 'Questions are available in the 3-day selected set.';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'pattern-master-btn';
+        button.dataset.patternId = group.id;
+        button.textContent = mastered.has(group.id) ? 'Mastered ✓' : 'Mark mastered after a fresh transfer check';
+        card.append(domain,heading,tags,materialsTitle,materials,principleTitle,principle,transferTitle,transfer,qids,button);
+        E.sprintPatterns.appendChild(card);
+      });
+    }
+
     E.sprintTraps.innerHTML = '';
     (studyPlan.commonErrorChecks || []).forEach(item => {
       const card = document.createElement('article'); card.className = 'sprint-trap-card';
@@ -165,14 +226,14 @@
       button.appendChild(strong); button.appendChild(span);
       E.sprintDayTabs.appendChild(button);
     };
-    addTab('all','All 5 days',studyPlan.selectedCount + ' questions',selectedDay === 'all');
+    addTab('all','All 3 days',studyPlan.selectedCount + ' questions',selectedDay === 'all');
     studyPlan.days.forEach(day => {
       const attempted = day.ids.filter(id => !!state.attempts[id]).length;
-      const dateLabel = day.date.slice(8,10) + (day.date.slice(5,7) === '11' ? ' Nov' : ' Dec');
+      const dateLabel = 'Dec ' + day.date.slice(8,10);
       const mix = day.domains || {};
       const mixLabel = 'A' + mix['Algebra'] + ' · AM' + mix['Advanced Math'] +
         ' · PSDA' + mix['Problem-Solving and Data Analysis'] + ' · G' + mix['Geometry and Trigonometry'];
-      addTab(day.day,'Day ' + day.day,dateLabel + ' · ' + mixLabel + ' · ' + attempted + '/75 done',String(selectedDay) === String(day.day));
+      addTab(day.day,'Day ' + day.day,dateLabel + ' · ' + mixLabel + ' · ' + attempted + '/' + day.total + ' done',String(selectedDay) === String(day.day));
     });
   }
 
@@ -206,7 +267,7 @@
     const q = question(), pos = visiblePosition(), attempt = state.attempts[q.id];
     const planItem = planById.get(q.id);
     E.number.textContent = selectedTrack === 'curated' && planItem
-      ? 'DAY ' + planItem.day + ' · ' + planItem.order + ' / 75'
+      ? 'DAY ' + planItem.day + ' · ' + planItem.order + ' / ' + (planItem.total || 0)
       : 'Question ' + q.number + ' / ' + bank.length;
     E.domainTag.textContent = q.domain; E.difficulty.textContent = q.difficulty;
     E.skill.textContent = q.skill; E.id.textContent = 'ID: ' + q.id + ' · Bank #' + q.number;
@@ -397,6 +458,15 @@
     selectedDay = button.dataset.day;
     buildVisible(); renderStudyPlan(); renderQuestion();
   });
+  E.sprintPatterns.addEventListener('click',e => {
+    const button = e.target.closest('[data-pattern-id]');
+    if (!button) return;
+    const id = button.dataset.patternId;
+    const mastered = new Set(state.masteredPatterns || []);
+    if (mastered.has(id)) mastered.delete(id); else mastered.add(id);
+    state.masteredPatterns = Array.from(mastered);
+    saveState();
+  });
   E.domain.addEventListener('change',() => {buildVisible();renderQuestion();});
   E.mode.addEventListener('change',() => {buildVisible();renderQuestion();});
   E.search.addEventListener('input',() => {buildVisible();renderQuestion();});
@@ -417,7 +487,7 @@
   E.copyPrompt.addEventListener('click',() => copyText(makePrompt(question())));
   E.reset.addEventListener('click',() => {
     if (!confirm('Reset all saved answers and bookmarks in this browser?')) return;
-    state = {attempts:{},bookmarks:[],selectedIndex:0}; currentIndex = visible[0] || 0;
+    state = {attempts:{},bookmarks:[],selectedIndex:0,masteredPatterns:[]}; currentIndex = visible[0] || 0;
     saveState(); buildVisible(); renderStudyPlan(); renderQuestion(); toast('Progress reset.');
   });
   init();
