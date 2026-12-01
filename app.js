@@ -146,7 +146,7 @@
       [studyPlan.selectedCount + '/610','selected pattern-focused questions'],
       [(studyPlan.skillSummary || []).length + '/19','source skills covered'],
       [mastered.size + '/' + groups.length,'skills marked mastered'],
-      [String(Number(audit.maxSameSkillCosineSimilarity || 0).toFixed(2)),'maximum same-skill text similarity']
+      [(audit.knownRedundanciesRemoved || []).length + ' replaced','overlapping pattern pairs repaired']
     ];
     auditItems.forEach(([value,label]) => {
       const card = document.createElement('div'); card.className = 'sprint-audit-item';
