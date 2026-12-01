@@ -20,11 +20,11 @@
       <select id="domainFilter" class="select-field"><option value="all">All domains</option></select>
       <label class="field-label" for="studyTrack">Study set</label>
       <select id="studyTrack" class="select-field">
-        <option value="curated">5-day sprint · 375 questions</option>
+        <option value="curated">3-day sprint · 80 questions</option>
         <option value="all">Full bank · 610 questions</option>
-        <option value="reserve">Reserve · 235 questions</option>
+        <option value="reserve">Reserve · 530 questions</option>
       </select>
-      <div class="sprint-side-note" id="sprintSideNote">75 selected questions per day · Nov 30–Dec 4</div>
+      <div class="sprint-side-note" id="sprintSideNote">26–27 selected questions per day · Dec 2–4</div>
       <label class="field-label" for="modeFilter">Practice mode</label>
       <select id="modeFilter" class="select-field">
         <option value="all">All questions</option><option value="unanswered">Unanswered</option><option value="incorrect">Incorrect only</option><option value="bookmarked">Bookmarked</option>
@@ -55,22 +55,27 @@
         <article class="metric-card"><span class="metric-label">CORRECT</span><strong id="metricCorrect">0</strong><small>Across submitted answers</small></article>
         <article class="metric-card"><span class="metric-label">ACCURACY</span><strong id="metricAccuracy">—</strong><small>Correct / attempted</small></article>
       </section>
-      <section class="sprint-panel" id="sprintPanel" aria-label="Five-day curated study plan">
+      <section class="sprint-panel" id="sprintPanel" aria-label="Three-day pattern mastery study plan">
         <div class="sprint-panel-head">
           <div>
-            <span class="section-kicker">5-DAY REPRESENTATIVE SPRINT</span>
-            <h2>75 questions per day</h2>
+            <span class="section-kicker">3-DAY PATTERN MASTERY SPRINT</span>
+            <h2>26–27 questions per day</h2>
             <p id="sprintSummary">375 selected questions · 235 reserve questions</p>
           </div>
-          <div class="sprint-plan-legend"><span>56 multiple choice</span><span>19 grid-in</span></div>
+          <div class="sprint-plan-legend" id="sprintLegend"><span>60 multiple choice</span><span>20 grid-in</span></div>
         </div>
         <div class="sprint-day-tabs" id="sprintDayTabs"></div>
         <div class="sprint-audit-strip" id="sprintAudit" aria-label="Selection and coverage audit"></div>
+        <div class="sprint-patterns-block">
+          <span class="section-kicker">PATTERN MAP · 19 SOURCE SKILLS</span>
+          <p class="sprint-pattern-intro">Setiap kartu merangkum pola soal, fondasi materi, prinsip matematis yang tidak berubah, dan tes transfer. Tandai mastered hanya setelah lolos tes variasi dari reserve.</p>
+          <div class="sprint-patterns" id="sprintPatterns"></div>
+        </div>
         <div class="sprint-traps-block">
           <span class="section-kicker">ERROR-PATTERN CHECKLIST</span>
           <div class="sprint-traps" id="sprintTraps"></div>
         </div>
-        <p class="sprint-footnote">Kemiripan stem adalah sinyal pengulangan, bukan bukti bahwa matematikanya identik. Persamaan atau diagram yang tertanam sebagai gambar tetap perlu diperiksa di PDF.</p>
+        <p class="sprint-footnote">Proporsi domain mengikuti SAT: 35% Algebra, 35% Advanced Math, 15% PSDA, 15% Geometry & Trigonometry. Komposisi 60 MCQ / 20 grid-in adalah keputusan seleksi latihan, bukan proporsi resmi format SAT. Kemiripan teks membantu mendeteksi pengulangan, tetapi bukan bukti kesetaraan matematika; periksa grafik, tabel, persamaan, dan diagram langsung di PDF.</p>
       </section>
       <section class="workspace">
         <div class="question-toolbar">
