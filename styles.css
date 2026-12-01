@@ -65,3 +65,18 @@
 .pattern-master-btn:hover{border-color:#91a7c3}
 @media(max-width:900px){.sprint-patterns{grid-template-columns:1fr}}
 @media(max-width:640px){.sprint-pattern-card{padding:10px}.sprint-pattern-card h3{font-size:12px}.sprint-pattern-materials,.sprint-pattern-principle,.sprint-pattern-transfer{font-size:9px}}
+
+
+/* Daily execution guide for the 40-question, three-day sprint */
+.sprint-day-guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:11px}
+.sprint-day-guide-card{min-width:0;padding:12px;border:1px solid #e5eaf1;border-radius:10px;background:#fbfcfe}
+.sprint-day-guide-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px}
+.sprint-day-guide-top strong{font:800 9px Manrope,sans-serif;color:#536987;letter-spacing:.04em}
+.sprint-day-guide-top span{color:#8793a3;font-size:8px}
+.sprint-day-guide-card h3{margin:7px 0 5px;color:#2d4261;font:800 12px Manrope,sans-serif}
+.sprint-day-guide-focus{margin:0;color:#607187;font-size:10px;line-height:1.5}
+.sprint-day-guide-card ul{margin:8px 0 0;padding-left:16px;color:#607187;font-size:9px;line-height:1.55}
+.sprint-day-guide-card li+li{margin-top:5px}
+.sprint-day-guide-review{margin:4px 0 0;color:#607187;font-size:9px;line-height:1.5}
+@media(max-width:900px){.sprint-day-guide{grid-template-columns:1fr}}
+@media(max-width:640px){.sprint-day-guide-card{padding:10px}.sprint-day-guide-focus{font-size:9px}}
